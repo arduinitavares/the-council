@@ -9,6 +9,15 @@ import { DEFAULT_CONFIG, VALID_TOOL_POLICIES } from '../types.js';
 import { ALLOWED_EFFORTS } from '../harness/model-utils.js';
 import { VALID_SELF_CONTAINED_PHASES } from './recovery.js';
 import { validateExpectedDigestsConfig } from '../proofs/digest-binding.js';
+import { Soul } from '../seats/soul.js';
+
+// Keep class getters and rules when the reducer clones a participant.
+// Soul.toJSON() intentionally returns only a display string.
+function resolveSoul(soul) {
+  if (!(soul instanceof Soul)) return soul;
+  const { name, lens, temperament, rules, customPrompt } = soul;
+  return { name, lens, temperament, rules, customPrompt };
+}
 
 function validateReasoningEffortField(value, fieldLabel, errors) {
   if (value === undefined) return;
@@ -1116,6 +1125,7 @@ export function resolveConfig(userConfig = {}) {
     judge: {
       ...defaultJudge,
       ...(userConfig.judge || {}),
+      soul: resolveSoul(userConfig.judge?.soul ?? defaultJudge.soul),
       tools: userConfig.judge?.tools !== undefined
         ? userConfig.judge.tools
         : (defaultJudge.tools || defaultTools),
@@ -1218,6 +1228,7 @@ export function resolveConfig(userConfig = {}) {
 
       return {
         ...s,
+        soul: resolveSoul(s.soul),
         ...(resolvedSeatEffort !== undefined ? { reasoningEffort: resolvedSeatEffort } : {}),
         tools: s.tools !== undefined ? s.tools : defaultTools,
         ...(seatTimeout !== undefined ? { timeoutMs: seatTimeout, timeout: seatTimeout } : {}),

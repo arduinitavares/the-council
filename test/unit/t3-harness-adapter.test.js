@@ -228,10 +228,18 @@ describe('Task 3: T3HarnessAdapter direct contract tests', () => {
     const telemetry = createTelemetryEmitter();
     const adapter = new T3HarnessAdapter({ provider: 'codex', mcpClient, capabilities: MOCK_CAPABILITIES });
 
+    const soul = {
+      name: 'Architect', lens: 'Compatibility', temperament: 'methodical',
+      rules: ['Identify affected clients.', 'Distinguish breaking changes from deprecations.']
+    };
+    const judgeSoul = {
+      name: 'Editor', lens: 'Evidence', rules: ['Keep only supported scope conditions.']
+    };
+
     // 1. Clarification QUESTION:
     const qRes = await adapter.executeSeatClarification({
       seat: { id: 's1', harness: 'codex', model: 'gpt-6.2-sol (xhigh)', tools: 'none' },
-      soul: 'Architect',
+      soul,
       round: 1,
       state: { topic: 'API versioning' },
       telemetry
@@ -272,7 +280,7 @@ describe('Task 3: T3HarnessAdapter direct contract tests', () => {
     const metaRef = callerContext._invocationMeta;
     const proof = await adapter.executeSeatProof({
       seat: { id: 's1', harness: 'codex', model: 'gpt-6.2-sol (xhigh)', tools: 'read-only', cwd: '/tmp/council-repo' },
-      soul: 'Architect',
+      soul,
       round: 1,
       state: { topic: 'Runtime check' },
       context: callerContext,
@@ -289,7 +297,7 @@ describe('Task 3: T3HarnessAdapter direct contract tests', () => {
     responseText = JSON.stringify({ vote: 'accept' });
     const vote = await adapter.executeSeatVote({
       seat: { id: 's1', harness: 'codex', model: 'gpt-6.2-sol (low)', tools: 'none' },
-      soul: 'Architect',
+      soul,
       round: 1,
       state: { topic: 'Runtime check', candidate: { summary: 'Use Node 22', clauses: [] }, proofs: [] },
       telemetry
@@ -302,13 +310,27 @@ describe('Task 3: T3HarnessAdapter direct contract tests', () => {
       clauses: [{ context: 'Runtime', conclusion: 'Use Node 22', citedProofIds: ['P1'] }]
     });
     const judge = await adapter.executeJudge({
-      judge: { id: 'judge-astra', harness: 'codex', model: 'gpt-6.2-astra (xhigh)', tools: 'none' },
+      judge: { id: 'judge-astra', harness: 'codex', model: 'gpt-6.2-astra (xhigh)', tools: 'none', soul: judgeSoul },
       round: 1,
       proofs: [{ id: 'P1', seatId: 's1', scope: 'Runtime', kind: 'check', source: 'package.json', statement: 'Node 22' }],
       state: { topic: 'Runtime check' },
       telemetry
     });
     assert.equal(judge.clauses.length, 1);
+
+    const messages = calls.filter(c => c.name === 't3_thread_launch').map(c => c.args.message);
+    const rebuttal = adapter.formatSeatPrompt({
+      seat: { id: 's1', tools: 'none' }, soul, round: 2, phase: 'DELIBERATION',
+      state: { topic: 'Runtime check' }, rebuttalMode: true
+    });
+    for (const prompt of [messages[0], messages[2], messages[3], rebuttal]) {
+      for (const rule of soul.rules) assert.equal(prompt.split(rule).length, 2, rule);
+      assert.ok(prompt.includes(soul.temperament));
+      assert.ok(!prompt.includes(judgeSoul.rules[0]));
+    }
+    assert.ok(!messages[1].includes(soul.rules[0]), 'string role stays independent');
+    assert.equal(messages[4].split(judgeSoul.rules[0]).length, 2);
+    assert.ok(!messages[4].includes(soul.rules[0]));
 
     const providerCalls = telemetry.getProviderCalls();
     assert.equal(providerCalls.length, 5);

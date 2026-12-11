@@ -27,7 +27,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 
 import {
   createInitialCouncilState,
@@ -902,20 +903,31 @@ describe('Challenger M7-2: Adversarial Stress & Verification Suite (Issues #71 &
       );
     });
 
-    it('ADVERSARIAL-5.2: Skill parity: npm run sync-skills passes with 0 diff between skills/ and .agents/skills/', () => {
-      // Execute npm run sync-skills
-      const syncOutput = execSync('npm run sync-skills', { encoding: 'utf-8' });
-      assert.ok(syncOutput.includes('Installed skill:'));
-
-      // Check diff
-      const diffOutput = execSync('diff -u skills/ask-council/SKILL.md .agents/skills/ask-council/SKILL.md', {
-        encoding: 'utf-8'
-      });
-      assert.equal(
-        diffOutput.trim(),
-        '',
-        'skills/ask-council/SKILL.md and .agents/skills/ask-council/SKILL.md must be identical'
-      );
+    it('ADVERSARIAL-5.2: sync-skills installs only ask-council and leaves an unrelated council skill intact', () => {
+      const root = path.resolve(import.meta.dirname, '../..');
+      const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'council-sync-'));
+      const home = path.join(cwd, 'home');
+      const skills = path.join('.agents', 'skills');
+      const unrelated = path.join(home, skills, 'council', 'SKILL.md');
+      try {
+        for (const file of ['package.json', 'scripts/install-skill.js', 'skills']) {
+          fs.cpSync(path.join(root, file), path.join(cwd, file), { recursive: true });
+        }
+        fs.mkdirSync(path.dirname(unrelated), { recursive: true });
+        fs.writeFileSync(unrelated, 'Independent installation');
+        execFileSync('npm', ['run', 'sync-skills'], { cwd, env: { ...process.env, HOME: home } });
+        assert.equal(fs.readFileSync(unrelated, 'utf8'), 'Independent installation');
+        assert.deepEqual(fs.readdirSync(path.join(cwd, skills)), ['ask-council']);
+        const source = fs.readFileSync(path.join(root, 'skills/ask-council/SKILL.md'), 'utf8');
+        assert.doesNotMatch(source, /\.\.\/council\/SKILL\.md/);
+        for (const base of [root, cwd, home]) {
+          const target = path.join(base, skills, 'ask-council', 'SKILL.md');
+          assert.ok(fs.lstatSync(target).isFile());
+          assert.equal(fs.readFileSync(target, 'utf8'), source);
+        }
+      } finally {
+        fs.rmSync(cwd, { recursive: true, force: true });
+      }
     });
 
     it('ADVERSARIAL-5.3: SKILL.md accurately documents --cwd scoping rule and challengeable baseline evidence', () => {

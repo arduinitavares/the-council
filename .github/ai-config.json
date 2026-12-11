@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "include": [
+    "src/*.js",
+    "src/visualizer/*.html",
+    "test/*.js",
+    "scripts/*.js",
+    "bin/council",
+    "configs/*.json",
+    "package.json",
+    "skills/*/SKILL.md",
+    ".github/workflows/*.yml"
+  ],
+  "exclude": [
+    "src/fixtures/*",
+    "test/fixtures/*",
+    "*/node_modules/*"
+  ],
+  "context": [
+    "AGENTS.md",
+    "GLOSSARY.md",
+    "docs/adr/"
+  ],
+  "comments": "trusted",
+  "ci": "ci.yml",
+  "rules": "Check that quorum, proof requirements and preserved objections cannot be bypassed. Verify that Continuations preserve earlier Verdicts, T3 dispatch respects Seat identity and failures stay visible. Apply current ADRs over superseded decisions. Suggest focused Node tests with fake harnesses and no live provider calls."
+}

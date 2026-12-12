@@ -43,6 +43,22 @@ describe('Issue #111: Worked gRPC load-balancing condition & skill mirror parity
     );
   });
 
+  it('refuses a first install when project and user skills share a directory', t => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'council-linked-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const userSkillsRoot = path.join(root, 'user');
+    const workspaceSkillsRoot = path.join(root, 'project');
+    fs.mkdirSync(userSkillsRoot);
+    fs.symlinkSync(userSkillsRoot, workspaceSkillsRoot, 'dir');
+    assert.throws(() => installSkill({ workspaceSkillsRoot, userSkillsRoot }), /linked skill directory/);
+    assert.deepEqual(fs.readdirSync(userSkillsRoot), []);
+    fs.unlinkSync(workspaceSkillsRoot);
+    const project = path.join(workspaceSkillsRoot, 'ask-council');
+    fs.symlinkSync(project, path.join(userSkillsRoot, 'ask-council'), 'dir');
+    assert.throws(() => installSkill({ workspaceSkillsRoot, userSkillsRoot }), { code: 'ENOENT' });
+    assert.equal(fs.existsSync(workspaceSkillsRoot), false);
+  });
+
   it('installSkill copies skills/ask-council/SKILL.md byte-identically as real files into temp directories (replacing pre-existing symlinks)', () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'council-issue-111-'));
     const tmpWorkspaceRoot = path.join(tmpRoot, 'workspace-skills');
@@ -61,7 +77,8 @@ describe('Issue #111: Worked gRPC load-balancing condition & skill mirror parity
 
       const expectedWorkspaceDest = path.join(tmpWorkspaceRoot, 'ask-council', 'SKILL.md');
       const expectedUserDest = path.join(tmpUserRoot, 'ask-council', 'SKILL.md');
-      assert.deepEqual(result.installedPaths, [expectedWorkspaceDest, expectedUserDest]);
+      assert.deepEqual(result.installedPaths, [expectedWorkspaceDest]);
+      assert.equal(fs.existsSync(expectedUserDest), false);
 
       const sourceBytes = fs.readFileSync(SOURCE_SKILL_PATH);
       const sourceDigest = sha256File(SOURCE_SKILL_PATH);

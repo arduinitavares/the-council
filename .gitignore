@@ -5,3 +5,4 @@ src/visualizer/live-run-latest.js
 node_modules/
 *.local.json
 .agents/teamwork/
+.agents/skills/ask-council/SKILL.md.bak-*

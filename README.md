@@ -4,7 +4,12 @@
 
 ## Start a discussion
 
-Use [Ask Council](skills/ask-council/SKILL.md) for a discussion or an evidence-backed audit. Run `npm run sync-skills` to copy `ask-council` into the project and your user skills directory. Save any local customizations to that skill first.
+Use [Ask Council](skills/ask-council/SKILL.md) for a discussion or an evidence-backed audit. This checkout already includes the project skill. No install is needed here.
+
+- After editing the source, run `npm run sync-skills` to refresh only the project copy.
+- To use the skill in other projects, run `npm run sync-skills -- --user` to update only `~/.agents/skills/ask-council/SKILL.md`.
+
+If both copies are visible in this project, you may see two menu entries. Sync reports the other path and leaves it alone. Compare any customizations and move the unused user copy outside the skills directory if you only need the project copy. Sync saves a changed destination beside it as `SKILL.md.bak-…` before replacement.
 
 | Request | What happens |
 | --- | --- |

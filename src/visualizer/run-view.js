@@ -44,11 +44,7 @@
     if (tag === 'button') item.type = 'button';
     return item;
   }
-  function nameOf(person) {
-    const model = person?.model || '';
-    const match = model.match(/\b(astra|neon|carbon|opus|sol|hydrogen)\b/i);
-    return match ? match[1][0].toUpperCase() + match[1].slice(1) : model || person?.id || 'Unknown';
-  }
+  const nameOf = person => person?.displayName || CouncilRunData.nameOf(person);
   function avatar(person, index) {
     const initial = el('span', 'initial', nameOf(person)[0].toUpperCase());
     if (index >= 0) initial.dataset.color = index % 4;
@@ -65,14 +61,12 @@
   }
   function roster(d) {
     const title = el('h2', 'vote-total', 'Votes');
-    if (d.seats.length) title.append(el('span', '', d.votes + ' of ' + d.seats.length + ' agree'));
+    if (d.tally) title.append(el('span', '', d.tally));
     $('votes').replaceChildren(title);
     $('config-list').replaceChildren();
     function person(p, judge) {
       const row = el('div', judge ? 'person judge' : 'person');
-      const name = nameOf(p);
-      const duplicate = !judge && d.seats.filter(s => nameOf(s) === name).length > 1;
-      row.append(avatar(p, d.seats.indexOf(p)), el('span', '', duplicate ? name + ' · ' + p.id : name),
+      row.append(avatar(p, d.seats.indexOf(p)), el('span', '', nameOf(p)),
         el('span', !judge && p.status === 'accepted' ? 'agreed' : 'muted', judge ? 'Judge' : vote(p)));
       $('votes').append(row);
       const detail = el('div', 'config-row');
@@ -127,7 +121,7 @@
   function map(d) {
     const board = $('map');
     const detail = $('map-detail');
-    const focus = board.contains(document.activeElement);
+    const focusKey = board.contains(document.activeElement) && document.activeElement.dataset.key;
     const seats = el('div', 'map-seats');
     board.replaceChildren(seats);
     detail.replaceChildren();
@@ -147,9 +141,7 @@
     }
     d.seats.forEach((seat, i) => {
       const info = d.proofs.filter(p => p.seatId === seat.id).map(p => p.id + ' · ' + p.statement);
-      const duplicate = d.seats.filter(p => nameOf(p) === nameOf(seat)).length > 1;
-      const label = duplicate ? nameOf(seat) + ' · ' + seat.id : nameOf(seat);
-      node(seats, 'seat:' + seat.id, label, vote(seat), info.join('\n') || seat.excusedReason || 'No proof recorded.', seat);
+      node(seats, 'seat:' + seat.id, nameOf(seat), vote(seat), info.join('\n') || seat.excusedReason || 'No proof recorded.', seat);
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('viewBox', '0 0 100 100');
       svg.setAttribute('preserveAspectRatio', 'none');
@@ -164,7 +156,7 @@
     node(board, 'result', d.consensus && d.headline.length < 75 ? d.headline : d.done ? 'Verdict' : 'Proposal', d.status, d.headline);
     const current = buttons.find(b => b.dataset.key === selectedNode) || buttons[0];
     current.click();
-    if (focus) current.focus({ preventScroll: true });
+    if (focusKey) (buttons.find(b => b.dataset.key === focusKey) || current).focus({ preventScroll: true });
   }
 
   function render(run, state, step, following, selection) {

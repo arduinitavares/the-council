@@ -15,6 +15,12 @@
     return limit;
   }
 
+  function nameOf(person) {
+    const model = person?.model || '';
+    const match = model.match(/\b(astra|neon|carbon|opus|sol|hydrogen)\b/i);
+    return match ? match[1][0].toUpperCase() + match[1].slice(1) : model || person?.id || 'Unknown';
+  }
+
   function project(run, snapshot, step) {
     const config = run?.initialConfig || {};
     const state = snapshot || {};
@@ -24,6 +30,12 @@
       const seat = { ...recorded, ...s };
       return { ...seat, limit: votingLimit(seat) };
     });
+    const counts = new Map();
+    for (const s of seats) counts.set(nameOf(s), (counts.get(nameOf(s)) || 0) + 1);
+    for (const s of seats) {
+      const name = nameOf(s);
+      s.displayName = counts.get(name) > 1 ? name + ' · ' + s.id : name;
+    }
     const judge = state.judge || config.judge;
     const simulated = run?.mode === 'mock' || run?.simulated === true ||
       [...seats, judge].some(s => s?.harness === 'mock');
@@ -37,11 +49,13 @@
       kind || (done ? 'No verdict recorded' : candidate?.summary || 'Awaiting a proposal');
     const objections = (state.objections || []).filter(o => o.status !== 'withdrawn');
     const proofs = state.proofs || [];
-    const votes = seats.filter(s => s.status === 'accepted').length;
+    const active = seats.filter(s => s.status !== 'excused');
+    const votes = active.filter(s => s.status === 'accepted').length;
+    const tally = active.length ? votes + ' of ' + active.length + ' agree' : '';
     const status = consensus ? '✓ Consensus' : /^Dissent/i.test(kind) ? 'Dissent' : done ? 'Stopped' :
       !run ? 'Idle' : (state.phase || 'Starting').replaceAll('_', ' ');
     return { seats, judge, simulated, verdict, consensus, done, candidate, headline,
-      objections, proofs, votes, status, inspecting, round: state.round };
+      objections, proofs, votes, tally, status, inspecting, round: state.round };
   }
 
   function example() {
@@ -84,5 +98,5 @@
       isRunning: false, startedAt: at(0), updatedAt: at(136), verdictKind: verdict.kind };
   }
 
-  root.CouncilRunData = { project, example };
+  root.CouncilRunData = { project, example, nameOf };
 })(globalThis);

@@ -47,3 +47,16 @@ test('dissent and aborted preflight never promote a proposal to consensus', () =
   assert.equal(d.objections.length, 1);
   assert.equal(project({ isRunning: false, verdictKind: 'Aborted' }, null, -1).status, 'Stopped');
 });
+
+test('duplicate model names retain Seat identity and only active Seats count toward agreement', () => {
+  const seats = [
+    { id: 'reviewer', model: 'gemini-4-neon (xhigh)', status: 'accepted' },
+    { id: 'operator', model: 'gemini-4-neon (xhigh)', status: 'accepted' },
+    { id: 'other', model: 'gpt-6.2-sol', status: 'excused' }
+  ];
+  const d = project({ isRunning: false }, { seats, verdict: { kind: 'Unanimous Consensus' } }, -1);
+  assert.equal(d.tally, '2 of 2 agree');
+  assert.equal(d.seats[0].displayName, 'Neon · reviewer');
+  assert.equal(d.seats[1].displayName, 'Neon · operator');
+  assert.equal(d.seats[2].status, 'excused');
+});

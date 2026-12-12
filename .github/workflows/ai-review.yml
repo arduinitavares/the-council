@@ -12,10 +12,14 @@ on:
         type: boolean
         default: true
       mode:
-        description: Review or offer one-click edits
+        description: Review, offer one-click edits, or diagnose failed CI
         type: choice
-        options: [review, suggest]
+        options: [review, suggest, diagnose]
         default: review
+      ci_run:
+        description: Failed CI run ID (required for diagnosis)
+        type: number
+        default: 0
   pull_request_target:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -26,32 +30,6 @@ on:
 permissions: {}
 
 jobs:
-  advisory:
-    # Keep the owner check here as well as in the workflow's Actions policy.
-    # Never check out or execute the PR branch in this privileged workflow.
-    if: >-
-      github.actor_id == '22860948' &&
-      github.triggering_actor == github.actor &&
-      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'pull_request_target' &&
-        vars.AI_REVIEW_ENABLED == 'true' &&
-        github.event.pull_request.user.id == 22860948 &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        github.event.pull_request.base.ref == github.event.repository.default_branch &&
-        !github.event.pull_request.draft))
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: write
-    uses: arduinitavares/ai-workflows/.github/workflows/pr-review.yml@d0edcdb1b36981fe669dea1c10859674ae649d45
-    with:
-      pr_number: ${{ fromJSON(format('{0}', inputs.pr_number || github.event.pull_request.number || 0)) }}
-      mode: ${{ inputs.mode || 'review' }}
-      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
-    secrets:
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-
   failed-pr:
     if: >-
       github.event_name == 'workflow_run' &&
@@ -87,18 +65,36 @@ jobs:
               and .head.repo.full_name == env.GITHUB_REPOSITORY and .head.sha == env.HEAD_SHA
               and .base.ref == "main") | "number=\(.number)"' >> "$GITHUB_OUTPUT"
 
-  diagnose:
+  advisory:
     needs: failed-pr
-    if: needs.failed-pr.outputs.number != ''
+    # Keep the owner check here as well as in the workflow's Actions policy.
+    # Never check out or execute the PR branch in this privileged workflow.
+    # Manual and PR reviews skip the failure check. Diagnosis requires its output.
+    if: >-
+      !cancelled() &&
+      github.actor_id == '22860948' &&
+      github.triggering_actor == github.actor &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'pull_request_target' &&
+        vars.AI_REVIEW_ENABLED == 'true' &&
+        github.event.pull_request.user.id == 22860948 &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.base.ref == github.event.repository.default_branch &&
+        !github.event.pull_request.draft) ||
+       (github.event_name == 'workflow_run' &&
+        needs.failed-pr.result == 'success' &&
+        needs.failed-pr.outputs.number != '' &&
+        needs.failed-pr.outputs.number == github.event.workflow_run.pull_requests[0].number))
     permissions:
       actions: read
       contents: read
       pull-requests: write
     uses: arduinitavares/ai-workflows/.github/workflows/pr-review.yml@d0edcdb1b36981fe669dea1c10859674ae649d45
     with:
-      pr_number: ${{ fromJSON(needs.failed-pr.outputs.number || '0') }}
-      ci_run: ${{ fromJSON(format('{0}', github.event.workflow_run.id || 0)) }}
-      mode: diagnose
-      dry_run: false
+      pr_number: ${{ fromJSON(format('{0}', inputs.pr_number || github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || 0)) }}
+      mode: ${{ inputs.mode || (github.event_name == 'workflow_run' && 'diagnose' || 'review') }}
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+      ci_run: ${{ fromJSON(format('{0}', inputs.ci_run || github.event.workflow_run.id || 0)) }}
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

@@ -10,7 +10,8 @@ const SOURCE_SKILL_PATH = path.join(PACKAGE_ROOT, 'skills', 'ask-council', 'SKIL
 
 // An existing ancestor can link the two scopes before the first install.
 function destination(dir) {
-  if (fs.existsSync(dir)) return fs.realpathSync(dir);
+  // A dangling link must fail realpath instead of looking like a new directory.
+  if (fs.lstatSync(dir, { throwIfNoEntry: false })) return fs.realpathSync(dir);
   const parent = path.dirname(dir);
   if (parent === dir) return dir;
   return path.join(destination(parent), path.basename(dir));

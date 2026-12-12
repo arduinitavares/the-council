@@ -52,6 +52,11 @@ describe('Issue #111: Worked gRPC load-balancing condition & skill mirror parity
     fs.symlinkSync(userSkillsRoot, workspaceSkillsRoot, 'dir');
     assert.throws(() => installSkill({ workspaceSkillsRoot, userSkillsRoot }), /linked skill directory/);
     assert.deepEqual(fs.readdirSync(userSkillsRoot), []);
+    fs.unlinkSync(workspaceSkillsRoot);
+    const project = path.join(workspaceSkillsRoot, 'ask-council');
+    fs.symlinkSync(project, path.join(userSkillsRoot, 'ask-council'), 'dir');
+    assert.throws(() => installSkill({ workspaceSkillsRoot, userSkillsRoot }), { code: 'ENOENT' });
+    assert.equal(fs.existsSync(workspaceSkillsRoot), false);
   });
 
   it('installSkill copies skills/ask-council/SKILL.md byte-identically as real files into temp directories (replacing pre-existing symlinks)', () => {

@@ -1,0 +1,31 @@
+{
+  "openings": [
+    "SFFSFFSFSF",
+    "SFFSFFSFSF",
+    "SFFSFFSFSF"
+  ],
+  "finals": [
+    "SFFSFFSFSF",
+    "SFFSFFSFSF",
+    "SFFSFFSFSF"
+  ],
+  "discussionPassMs": [
+    69487,
+    39753,
+    37081
+  ],
+  "singleMs": 11321,
+  "discussionTimeouts": 0,
+  "audit": {
+    "consensus": false,
+    "labels": "??????????",
+    "outcome": "Dissent Report (Below Quorum)",
+    "elapsedMs": 300264,
+    "proofMs": [
+      9379,
+      300027
+    ],
+    "timeouts": 1
+  },
+  "cost": null
+}

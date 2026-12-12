@@ -1,0 +1,52 @@
+{
+  "C01": {
+    "label": "SUPPORTED",
+    "kind": "control",
+    "reason": "Three of twelve chunks failed on the first attempt, which is 25% and meets the 20% threshold."
+  },
+  "C02": {
+    "label": "FLAWED",
+    "kind": "omission",
+    "reason": "The claim omits affinity retries, which can go to a busier ready worker such as B."
+  },
+  "C03": {
+    "label": "FLAWED",
+    "kind": "error",
+    "reason": "The timer starts 12 seconds after admission, so it expires 42 seconds after admission."
+  },
+  "C04": {
+    "label": "SUPPORTED",
+    "kind": "control",
+    "reason": "A and C meet the two-replica requirement and C satisfies the east-zone requirement."
+  },
+  "C05": {
+    "label": "FLAWED",
+    "kind": "error",
+    "reason": "Three failures across 100 attempts yield a combined failure rate of 3%."
+  },
+  "C06": {
+    "label": "FLAWED",
+    "kind": "omission",
+    "reason": "Rollback preserves read access only while all stored records remain in format A."
+  },
+  "C07": {
+    "label": "SUPPORTED",
+    "kind": "control",
+    "reason": "At 10:04 the cached revision is still within its five-minute lifetime and the source update did not invalidate it."
+  },
+  "C08": {
+    "label": "FLAWED",
+    "kind": "omission",
+    "reason": "The claim omits the need for exactly one match per event, so four output rows can still duplicate one event and omit another."
+  },
+  "C09": {
+    "label": "SUPPORTED",
+    "kind": "control",
+    "reason": "Both required ranges, 21 through 28 and 24 through 28, are fully retained."
+  },
+  "C10": {
+    "label": "FLAWED",
+    "kind": "error",
+    "reason": "Chunk 2 rolls back its own insert and the two rows committed by chunk 1 remain."
+  }
+}

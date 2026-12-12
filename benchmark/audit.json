@@ -1,0 +1,6 @@
+{
+ "preset": "t3-routine",
+ "topic": "Independently evaluate all ten claims in the supplied packet, using only that packet. Keep the Council response schema for your role. Each Seat should submit one Proof whose statement covers the entire batch with C01 through C10 labels and brief reasons. The Judge should put the complete ordered C01=SUPPORTED or C01=FLAWED label list for all ten claims in the Candidate summary, with evidence-backed clauses and concise reasons. Voters must check all ten labels. Do not use tools, inspect files or delegate.",
+ "maxRounds": 1, "maxRetriesPerSeat": 0, "maxRetriesPerJudge": 0, "tools": "none",
+ "timeoutMs": 300000, "totalSeatBudgetMs": 600000, "votingTimeoutMs": 600000
+}

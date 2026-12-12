@@ -1,0 +1,52 @@
+[
+  {
+    "id": "C01",
+    "claim": "This upload reaches the retry threshold.",
+    "evidence": "The uploader retries when at least 20% of chunks fail on the first attempt. In this upload, 3 of 12 chunks fail on the first attempt, and 2 of those 3 pass on a later attempt."
+  },
+  {
+    "id": "C02",
+    "claim": "With least-loaded routing enabled, the router sends requests to the ready worker with the fewest active jobs.",
+    "evidence": "For initial requests the router selects the ready worker with the fewest active jobs. For retries with an affinity token it uses the token's worker if that worker is ready. Workers A and B are ready with one and three active jobs, respectively. A retry arrives with a token for B."
+  },
+  {
+    "id": "C03",
+    "claim": "The configured execution timeout cancels this job 30 seconds after it is admitted.",
+    "evidence": "The service accepts the setting execution_timeout_seconds = 30. The execution timer starts when a worker begins running the job. The worker starts this job 12 seconds after admission, and the job requires 45 seconds of execution without interruption."
+  },
+  {
+    "id": "C04",
+    "claim": "The write can commit after acknowledgments from A and C.",
+    "evidence": "Commit requires acknowledgments for the same write from two distinct replicas, including at least one in the east zone. A and B are in the west zone, C is in the east zone, and D is offline. A and C have acknowledged this write."
+  },
+  {
+    "id": "C05",
+    "claim": "The dashboard reports a combined failure rate of 6% when rounded to a whole percent.",
+    "evidence": "Batch A records one failure in 10 attempts. Batch B records two failures in 90 attempts. The dashboard adds the failures and divides by the combined attempt count."
+  },
+  {
+    "id": "C06",
+    "claim": "Operators can run version 2 after the migration and later roll back to version 1 with read access to every saved record.",
+    "evidence": "All records start in format A. Version 1 reads only format A. Version 2 reads formats A and B and saves updated records in format B. The migration leaves existing records as they are, and rollback replaces the binary without changing stored records."
+  },
+  {
+    "id": "C07",
+    "claim": "A read at 10:04 returns revision 7.",
+    "evidence": "The cache stores revision 7 at 10:00 with a five-minute lifetime. Reads use the cached revision until expiry, and writes update the source without invalidating the cache. The source changes to revision 8 at 10:03, and the entry stays in the cache until it expires."
+  },
+  {
+    "id": "C08",
+    "claim": "The export contains one row for each event in this batch.",
+    "evidence": "The exporter emits one row per catalog match for every input event. This batch has four events. Two have one match each, the third has two matches, and the fourth has no matches."
+  },
+  {
+    "id": "C09",
+    "claim": "Both replicas can replay to the current head from their saved offsets.",
+    "evidence": "A replica can replay if the log retains every offset strictly after its saved offset through the current head. The log retains offsets 21 through 28, inclusive, and 28 is the head. Replica A saved offset 20 and replica B saved offset 23."
+  },
+  {
+    "id": "C10",
+    "claim": "The inventory table is empty after the import fails.",
+    "evidence": "The inventory table starts empty. The importer commits each chunk in its own transaction and stops on failure. Chunk 1 inserts two rows and commits. Chunk 2 inserts one row, hits a constraint violation, and rolls back. The importer runs no cleanup."
+  }
+]

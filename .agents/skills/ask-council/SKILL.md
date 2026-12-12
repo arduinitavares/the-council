@@ -23,7 +23,7 @@ Use one absolute executable path for every command, even when working in another
 
 1. **Resolve the roster first.** For every new Explore, Deliberate or Audit, run `"$COUNCIL" discuss --roster` from the installed Council before choosing models, even if recording is off. Read the result fresh. Never reuse a lineup from a previous chat, sample, or the repository being discussed.
 2. **Use the full configured roster.** For Explore and Deliberate, use every entry in `launches` with its label and exact T3 `modelSelection` including effort. For Audit, use the returned `config` path. Only Audit includes the separate `judge`, who may use the same model as a voter. If the preview returns `configured: false`, use the user's explicit selection or ask before choosing participants. Assign stable labels to the approved lineup.
-3. **Check authorization and availability.** Follow the shared model policy. The optional personal flag `askCouncilAstra63Xhigh` records an operator-approved exception for Astra 6.3 xhigh as an Ask Council participant or Audit judge only. Respect all other limits and higher-priority instructions. Check capabilities, allowance, permissions, model IDs and efforts before launching. If the preview fails or a selection is unavailable or conflicts with policy, stop and report the problem. Never silently substitute, omit, downshift or relabel a model. Launch each participant once and compare each returned T3 selection with the plan. Stop on any discrepancy.
+3. **Check authorization and availability.** Follow the shared model policy. The optional personal flag `askCouncilAstra63Xhigh` records an operator-approved exception for Astra 6.3 xhigh as an Ask Council participant or Audit judge only. Respect all other limits and higher-priority instructions. Check capabilities, allowance, permissions, model IDs and efforts before launching. If the preview fails or a selection is unavailable or conflicts with policy, stop and report the problem. Never silently substitute, omit, downshift or relabel a model.
 
 Use only the access authorized for this task. Discussion and review are read-only.
 
@@ -33,7 +33,7 @@ Use only the access authorized for this task. Discussion and review are read-onl
 
 ## Explore and Deliberate
 
-Act as moderator. Use real, separate participants through the authorized delegation route. Give each configured participant a distinct lens, such as the affected user, implementation or long-term consequences. Never assign a predetermined conclusion.
+Act as moderator. After the roster and recording checks, launch each participant once through T3. Compare the returned model and effort with the approved selection. Stop on any discrepancy. Give each configured participant a distinct lens, such as the affected user, implementation or long-term consequences. Never assign a predetermined conclusion.
 
 Keep the roster labels stable throughout. In each pass collect the replies before circulating them. Keep model names, provider information, scores and the moderator's preference out of the peer messages. Reuse each participant's thread throughout.
 
@@ -83,7 +83,7 @@ If a participant drops out, retain their contributions and unanswered objections
 
 ## Audit
 
-Use the proof engine below to check the claim against the supplied evidence. For code reviews, give participants the same revision and acceptance criteria. Report concrete failures, who is affected and how often. Follow the user's review and stopping rules independently of the engine's verdict.
+Run the verified Council CLI once. It alone dispatches Audit seats and the judge through T3. Never launch separate participant threads for an Audit. Use the proof engine below to check the claim against the supplied evidence. For code reviews, give participants the same revision and acceptance criteria. Report concrete failures, who is affected and how often. Follow the user's review and stopping rules independently of the engine's verdict.
 
 ### Evidence Gathering & Grounding
 

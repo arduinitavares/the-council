@@ -749,7 +749,7 @@
     </header>
 
     <main id="main-content">
-      <!-- 2. Question / Topic Card -->
+      <div id="session-meta" hidden></div>
       <section class="question-card" aria-labelledby="heading-topic">
         <h1 id="heading-topic" tabindex="-1">Waiting for live deliberation to connect...</h1>
         <div class="run-status">
@@ -765,12 +765,28 @@
           </div>
         </div>
       </section>
+      <section id="conversation" aria-label="Council discussion" hidden>
+        <nav class="session-nav" aria-label="Discussion views">
+          <button type="button" data-feed="all">Discussion</button>
+          <button type="button" data-feed="exchange">Challenges</button>
+          <button type="button" data-feed="conclusion">Conclusion</button>
+        </nav>
+        <div class="overview">
+          <section id="messages" aria-label="Participant summaries"></section>
+          <aside aria-label="Participants">
+            <h2 class="vote-total">Participants <span id="participant-count"></span></h2>
+            <div id="participants"></div>
+            <a id="session-link" href="./index.html">Session link ↗</a>
+          </aside>
+        </div>
+      </section>
+      <div id="audit-content">
       <div id="inspection" hidden>
         <span id="step-name"></span>
         <button type="button" id="back-now">Return to latest</button>
       </div>
 
-      <nav id="views" aria-label="Audit views">
+      <nav id="views" class="session-nav" aria-label="Audit views">
         <button type="button" data-go="discussion">Discussion</button>
         <button type="button" data-go="verdict">Verdict</button>
         <button type="button" data-go="map">Map</button>
@@ -939,6 +955,7 @@
           </div>
         </section>
       </details>
+      </div>
     </main>
   </div>
 
@@ -950,11 +967,14 @@
   <script src="./council-visualizer.js"></script>
   <script src="./run-data.js"></script>
   <script src="./run-view.js"></script>
+  <script src="../../.council/discussions/index.js"></script>
+  <script src="./discussion-view.js"></script>
 
   <script>
     'use strict';
 
     const view = typeof window !== 'undefined' && window.CouncilView;
+    const talks = typeof window !== 'undefined' && window.CouncilTalks;
     const ACTIVE_POLL_MS = 1000;
     const IDLE_POLL_MS = 2500;
 
@@ -965,7 +985,7 @@
     let elapsedTimer = null;
     let currentStepIdx = -1;
     let activeGraphTab = 'topology';
-    let selectedRunId = 'latest';
+    let selectedRunId = (talks && talks.initialId) || 'latest';
     let selectRunRequestId = 0;
     let lastObservedLatestRunId = null;
     let lastRenderStateSig = null;
@@ -1208,8 +1228,16 @@
       return invalidatedIds;
     }
 
+    function canFollow() {
+      return selectedRunId === 'latest' || (talks && talks.isDiscussion(selectedRunId));
+    }
+
     function getLiveRun() {
       if (view && view.sample) return view.sample;
+      if (talks) {
+        const discussion = talks.select(selectedRunId, getLatestRunObject());
+        if (discussion) return discussion;
+      }
       const runs = (typeof window !== 'undefined' && window.CouncilRuns) ||
                    (typeof globalThis !== 'undefined' && globalThis.CouncilRuns) || null;
       if (selectedRunId !== 'latest') {
@@ -1242,6 +1270,10 @@
       const targetValue = selectedRunId || sel.value || 'latest';
       let hasTargetOption = (targetValue === 'latest');
       const optionDefs = [{ value: 'latest', text: 'Latest run' }];
+      if (talks) {
+        optionDefs.push(...talks.options(targetValue));
+        if (talks.isDiscussion(targetValue)) hasTargetOption = true;
+      }
       for (let i = 0; i < runIndex.length; i++) {
         const entry = runIndex[i];
         if (!entry || entry.runId == null || entry.runId === '') continue;
@@ -1319,7 +1351,8 @@
       selectedRunId = (runId === undefined || runId === null || runId === '') ? 'latest' : String(runId);
       currentStepIdx = -1;
       const badgeTag = document.getElementById('badge-live-tag');
-      if (selectedRunId === 'latest') {
+      if (canFollow()) {
+        if (talks) stopLiveFollow();
         if (badgeTag) badgeTag.textContent = 'Latest Live Run';
         const latestRun = getLiveRun();
         if (latestRun && latestRun.runId) {
@@ -1586,7 +1619,7 @@
         if (btn.classList) btn.classList.add('active');
         setAttr(btn, 'aria-pressed', 'true');
       }
-      const latestRun = getLatestRunObject();
+      const latestRun = getLiveRun();
       const isIdleWatch = Boolean(latestRun && latestRun.isRunning === false);
       const nextLabel = isIdleWatch ? 'Live Follow: ON (Idle)' : 'Live Follow: ON (1s)';
       if (lbl && lbl.textContent !== nextLabel) {
@@ -1599,14 +1632,14 @@
 
     function scheduleNextPoll() {
       clearPollTimer();
-      if (!liveFollowActive || selectedRunId !== 'latest' || isDocumentHidden() || pollInFlight) {
+      if (!liveFollowActive || !canFollow() || isDocumentHidden() || pollInFlight) {
         return;
       }
-      const latestRun = getLatestRunObject();
+      const latestRun = getLiveRun();
       const pollDelayMs = (latestRun && latestRun.isRunning === false) ? IDLE_POLL_MS : ACTIVE_POLL_MS;
       liveFollowTimer = setTimeout(function () {
         liveFollowTimer = null;
-        if (!liveFollowActive || selectedRunId !== 'latest' || isDocumentHidden()) {
+        if (!liveFollowActive || !canFollow() || isDocumentHidden()) {
           return;
         }
         pollLiveRun();
@@ -1620,6 +1653,10 @@
       if (liveFollowActive) {
         stopLiveFollow();
       } else {
+        if (talks && talks.isDiscussion(selectedRunId)) {
+          startLiveFollow();
+          return;
+        }
         const sel = document.getElementById('run-selector');
         if (sel) sel.value = 'latest';
         selectRun('latest');
@@ -1663,14 +1700,14 @@
       clearPollTimer();
       pollInFlight = true;
       const epoch = ++pollEpoch;
-      let pendingBranches = 3;
+      let pendingBranches = talks ? 4 : 3;
 
       const onBranchSettled = function () {
         if (epoch !== pollEpoch) return;
         pendingBranches -= 1;
         if (pendingBranches > 0) return;
         pollInFlight = false;
-        if (!liveFollowActive || selectedRunId !== 'latest') {
+        if (!liveFollowActive || !canFollow()) {
           return;
         }
         syncLiveFollowButtonUI();
@@ -1717,7 +1754,7 @@
       const onRunLoaded = function () {
         if (epoch !== pollEpoch || !liveFollowActive) return;
         updateRunSelector();
-        if (selectedRunId !== 'latest') return;
+        if (!canFollow()) return;
         const liveRun = getLiveRun();
         if (liveRun && liveRun.runId) {
           if (lastObservedLatestRunId !== liveRun.runId) {
@@ -1732,6 +1769,11 @@
         renderAll();
       };
 
+      if (talks) talks.refresh(selectedRunId, function () {
+        onRunLoaded();
+        onBranchSettled();
+      });
+
       script.onload = function () {
         script.remove();
         onRunLoaded();
@@ -1740,7 +1782,7 @@
 
       script.onerror = function () {
         script.remove();
-        if (epoch !== pollEpoch || !liveFollowActive || selectedRunId !== 'latest') {
+        if (epoch !== pollEpoch || !liveFollowActive || !canFollow()) {
           onBranchSettled();
           return;
         }
@@ -1961,12 +2003,16 @@
       syncElapsedTimer();
       const liveRun = getLiveRun();
       const esc = escapeHtml;
+      if (talks && talks.render(liveRun, liveFollowActive)) {
+        lastRenderStateSig = null;
+        return;
+      }
       if (view) view.render(liveRun, councilState, currentStepIdx, liveFollowActive, selectedRunId);
 
       if (!councilState) {
         const isAbortedPreflight = Boolean(liveRun && liveRun.isRunning === false);
         const initCfg = (liveRun && liveRun.initialConfig) ? liveRun.initialConfig : {};
-        const preflightTopic = initCfg.topic || (liveRun && (liveRun.topic || liveRun.title)) || (isAbortedPreflight ? 'Deliberation Run' : 'Waiting for an Audit');
+        const preflightTopic = initCfg.topic || (liveRun && (liveRun.topic || liveRun.title)) || (isAbortedPreflight ? 'Deliberation Run' : 'Waiting for the Council');
         const preflightMaxRounds = initCfg.maxRounds ?? '—';
         const preflightQuorum = initCfg.minQuorum ?? '—';
         const emptySig = safeJsonSig({
@@ -2509,7 +2555,7 @@
       } else {
         updateElapsedTimer();
         syncElapsedTimer();
-        if (liveFollowActive && selectedRunId === 'latest' && !pollInFlight) {
+        if (liveFollowActive && canFollow() && !pollInFlight) {
           pollLiveRun();
         }
       }

@@ -30,12 +30,12 @@ a { color: var(--accent); text-underline-offset: 3px }
 .brand-cluster { gap: 9px }
 .brand-title { font-size: 18px; font-weight: 650; text-transform: none; letter-spacing: -.04em }
 #simulated { color: var(--amber); font-size: 13px; font-weight: 600 }
-.top-bar button, .top-bar select, #views button, #answer button {
+.top-bar button, .top-bar select, .session-nav button, #answer button {
   color: var(--text-secondary); background: transparent; border: none; border-radius: 0;
   font: 500 14px var(--font); padding: 8px 4px; min-height: 36px;
 }
 #run-selector { max-width: min(260px, 35vw); text-overflow: ellipsis }
-.top-bar button:hover, #views button:hover, #answer button:hover, .top-bar button[aria-pressed=true] {
+.top-bar button:hover, .session-nav button:hover, #answer button:hover, .top-bar button[aria-pressed=true] {
   color: var(--accent); background: transparent;
 }
 #btn-live-follow, #theme { justify-content: center; width: 34px; border-radius: 50% }
@@ -47,15 +47,27 @@ a { color: var(--accent); text-underline-offset: 3px }
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
 }
 .question-card { padding: 40px 0 24px }
+#session-meta { padding-top: 28px; font-size: 14px; color: var(--text-muted) }
+#session-meta:not([hidden]) + .question-card { padding-top: 8px }
+#session-link { display: inline-block; margin-top: 18px; font-size: 14px }
+#conversation .person { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto }
+#conversation .person strong { font-weight: 550 }
+#conversation .muted { font-size: 13px }
+#conversation .entry:first-child, .summary-label { margin-top: 0 }
+#conversation .entry .initial { align-self: start }
+#conversation .entry .stamp { white-space: nowrap }
+.summary-label { color: var(--text-muted); font-size: 14px }
+.summary-text { color: var(--ink); font: 400 clamp(22px, 2.9vw, 34px)/1.28 Georgia, serif;
+  letter-spacing: -.022em; margin: 0; white-space: pre-wrap }
 h1 { font-size: clamp(23px, 2.5vw, 30px); letter-spacing: -.045em; line-height: 1.23; margin: 0 }
 .run-status { font-size: 14px; font-weight: 600; white-space: nowrap }
 #outcome::first-letter { text-transform: uppercase }
 .stamp, .timer-pill { padding: 0; font: 12px var(--mono); color: var(--text-muted); border: 0; background: transparent }
 .timer-pill svg { display: none }
 #inspection { padding: 12px 0; color: var(--amber) }
-#views { display: flex; gap: clamp(12px, 2.6vw, 32px); border-bottom: 1px solid var(--border-subtle) }
-#views button { color: var(--text-muted); padding: 12px 0; border-bottom: 2px solid transparent; margin-bottom: -1px }
-#views button[aria-pressed=true] { color: var(--text); font-weight: 650; border-color: currentColor }
+.session-nav { display: flex; gap: clamp(12px, 2.6vw, 32px); border-bottom: 1px solid var(--border-subtle) }
+.session-nav button { color: var(--text-muted); padding: 12px 0; border-bottom: 2px solid transparent; margin-bottom: -1px }
+.session-nav button[aria-pressed=true] { color: var(--text); font-weight: 650; border-color: currentColor }
 .overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 29%); gap: 7%; margin-top: 42px }
 #headline {
   font: 400 clamp(40px, 5.2vw, 66px)/1.04 Georgia, serif; letter-spacing: -.045em;
@@ -135,8 +147,8 @@ summary { cursor: pointer; font-weight: 600; padding: 14px 0; border-top: 1px so
   .brand-title { font-size: 16px }
   .status-cluster { gap: 7px; justify-content: space-between }
   .question-card { align-items: start; flex-direction: column; padding: 25px 0 10px }
-  #views { justify-content: space-between; gap: 3px; flex-wrap: wrap }
-  #views button { font-size: 13px }
+  .session-nav { justify-content: space-between; gap: 3px; flex-wrap: wrap }
+  .session-nav button { font-size: 13px }
   .overview { grid-template-columns: 1fr; gap: 32px; margin-top: 26px }
   #reason { font-size: 16px; margin-bottom: 26px }
   .entry { gap: 9px }

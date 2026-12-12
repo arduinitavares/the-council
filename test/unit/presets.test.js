@@ -196,7 +196,8 @@ describe('Unit: Built-in Council Presets & Preset-Aware resolveConfig', () => {
     it('uses a valid explicit T3 audit example without depending on the legacy preset catalog', async () => {
       const { T3HarnessAdapter } = await import('../../src/harness/t3.js');
       const skill = fs.readFileSync(new URL('../../skills/ask-council/SKILL.md', import.meta.url), 'utf8');
-      const example = JSON.parse(skill.split('```json')[1].split('```')[0]);
+      const audit = skill.split('### Formal audit')[1];
+      const example = JSON.parse(audit.split('```json')[1].split('```')[0]);
       assert.ok(example.judge && example.seats.length >= 2);
       assert.doesNotMatch(skill, /grok|gpt-6-astra|gemini-4-argon|--live -p /i);
       const config = resolveConfig(example);

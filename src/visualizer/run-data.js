@@ -98,5 +98,30 @@
       isRunning: false, startedAt: at(0), updatedAt: at(136), verdictKind: verdict.kind };
   }
 
-  root.CouncilRunData = { project, example, nameOf };
+  function discussionExample(mode) {
+    const at = seconds => new Date(Date.UTC(2026, 0, 1, 9, 14, seconds)).toISOString();
+    const session = {
+      id: 'example', mode, simulated: true, project: 'Sketchbook',
+      topic: mode === 'explore' ? 'Where could we save unfinished work?' : 'Should autosave update the shared original?',
+      participants: [
+        { id: 'A', role: 'Reliability', model: 'Astra 6.3 · xhigh' },
+        { id: 'B', role: 'Collaboration', model: 'Carbon · high' },
+        { id: 'C', role: 'Usability', model: 'Neon · xhigh' }
+      ],
+      events: [
+        { kind: 'opening', from: 'A', text: 'Save changes to the original every few seconds so a crash costs almost nothing.' },
+        { kind: 'opening', from: 'B', text: 'Keep a private draft. People often try ideas they don’t want to share yet.' },
+        { kind: 'opening', from: 'C', text: 'Make it clear which version teammates can see.' },
+        { kind: 'challenge', from: 'B', to: 'A', text: 'What if I open a shared sketch just to experiment with the colors?' },
+        { kind: 'reply', from: 'A', to: 'B', text: 'I’d narrow that to personal files. Save experiments privately until the author publishes them.' }
+      ].map((event, i) => ({ ...event, timestamp: at((i + 1) * 27) })),
+      status: 'complete', startedAt: at(0), updatedAt: at(148),
+      conclusion: mode === 'explore'
+        ? 'Personal work can autosave in place. Shared work needs a private draft or explicit publishing. Test which choice makes visibility clearest.'
+        : 'Save shared edits as private drafts. Update the original only when the author publishes.'
+    };
+    return { session, runId: session.id, startedAt: session.startedAt, updatedAt: session.updatedAt, isRunning: false };
+  }
+
+  root.CouncilRunData = { project, example, discussionExample, nameOf };
 })(globalThis);

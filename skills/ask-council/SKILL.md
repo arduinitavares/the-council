@@ -13,7 +13,7 @@ Start with the user's question in their words. Choose the goal from intent, even
 | Deliberate | “Should we…?”, “Which option…?” or an invitation to debate | A reasoned recommendation if warranted, how the views evolved and where they still differ |
 | Audit | “Verify this claim”, “review this implementation” or an explicit proof-backed verdict | Verified findings, limits of the evidence and unresolved objections |
 
-Explore and Deliberate use the conversation below. Audit uses this project's `council run` CLI. The three goals apply to the skill and do not add CLI flags.
+Explore and Deliberate use the conversation below and publish public summaries through `council discuss`. Audit uses this project's `council run` CLI and its own viewer feed.
 
 ## Before inviting participants
 
@@ -27,6 +27,34 @@ Explore and Deliberate use the conversation below. Audit uses this project's `co
 Act as moderator. Use real, separate participants through the authorized delegation route. Aim for three distinct perspectives across model families when available. Two are enough for an exchange. Give each a relevant lens, such as the affected user, implementation or long-term consequences. Never assign a predetermined conclusion.
 
 Keep stable labels like A, B and C. In each pass collect the replies before circulating them. Keep model names, provider information, scores and the moderator's preference out of the peer messages. Reuse each participant's thread throughout.
+
+### Live viewer
+
+The moderator alone records progress. Use the same installed Council executable from every project. Send one JSON object per call on standard input to `/Users/aaat/projects/the-council/bin/council discuss` using a single-quoted heredoc. This records summaries locally under the Council installation's ignored `.council/discussions/` directory. Keep the repository under review read-only. If the user forbids recording or local writes, skip recording. Use a short safe project label, a non-sensitive topic and only summaries appropriate to show the user. Never copy raw prompts, private reasoning, secrets, paths, source code or tool logs. If the topic is sensitive, generalize it.
+
+1. **Start before dispatch.** Substitute the actual mode, project, question and verified roster. Use the stable labels and the exact model and effort for each participant. Read the returned `id` and immediately give the user the session's `url` to watch. Keep that ID for all updates, even if another session starts.
+
+   ```json
+   {"mode":"explore","project":"editor","topic":"Where should autosaves go?","participants":[{"id":"A","role":"Reliability","model":"Sol 6.2 high"},{"id":"B","role":"Usability","model":"Carbon high"}]}
+   ```
+
+2. **Update during each pass.** As replies arrive, publish a brief faithful summary per opening, challenge and answer or revision. Use `kind` of `opening`, `challenge`, `reply` or `withdrawal`. Include the peer's label in `to` for challenges and directed replies. Record withdrawals or missing responses honestly. Send only new events, serially. Group simultaneous replies in one array. Never wait until synthesis to publish the exchange.
+
+   ```json
+   {"id":"<returned id>","events":[{"kind":"challenge","from":"B","to":"A","text":"What happens if the original is shared?"}]}
+   ```
+
+3. **Finish before the final response.** Record the actual conclusion and remaining disagreement. Use `complete` for a finished exchange even when participants disagree, `partial` for an incomplete exchange or `stopped` on cancellation. Do not report a vote or a Judge's verdict. Never submit the examples as real data.
+
+   ```json
+   {"id":"<returned id>","status":"complete","conclusion":"Use private drafts for shared originals. Retention is still disputed."}
+   ```
+
+If a user asks to start watching an exchange already in progress, use its existing session if available. Otherwise, start recording the existing roster now. Include only confirmed earlier contributions, mark those summaries as catch-up and continue with new replies. Times in the viewer indicate when summaries were recorded.
+
+If the recorder fails, tell the user which updates are unavailable and continue the conversation. Do not restart participants, invent missing events or resend a possibly recorded update.
+
+### Participant exchange
 
 **Same-thread follow-ups.** Send only new, labeled peer input and the next question. Include any changed constraints. Do not repeat the scenario, role, rules, evidence or earlier turns the recipient already has. On a fresh thread or after context loss, first restore what is missing from the question, role, configured rules, constraints and evidence. Include the participant's own earlier statements, peer arguments and pending challenges needed for this pass.
 

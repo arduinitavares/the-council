@@ -5,8 +5,6 @@
  * ESM Module (Node >= 22).
  */
 
-import { runCli } from '../src/cli/index.js';
-
 process.stdout.on('error', (err) => {
   if (err.code === 'EPIPE') process.exit(0);
 });
@@ -15,7 +13,15 @@ process.stderr.on('error', (err) => {
   if (err.code === 'EPIPE') process.exit(0);
 });
 
-runCli().catch((err) => {
-  console.error(`Fatal Council CLI error: ${err.stack || err.message}`);
-  process.exit(1);
-});
+if (process.argv[2] === 'discuss') {
+  const { runDiscuss } = await import('../src/cli/discuss.js');
+  process.exitCode = await runDiscuss(process.argv.slice(3));
+} else {
+  try {
+    const { runCli } = await import('../src/cli/index.js');
+    await runCli();
+  } catch (err) {
+    console.error(`Fatal Council CLI error: ${err.stack || err.message}`);
+    process.exit(1);
+  }
+}

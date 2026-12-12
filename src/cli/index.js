@@ -114,6 +114,7 @@ export const HELP_TEXT = `
 The Council — Multi-Agent Consensus Deliberation Engine (v0.1.0)
 
 Usage:
+  council discuss < update.json                            (record a local Explore or Deliberate update)
   council plan [--backend t3] [--policy <path>] [options]  (offline T3 Audit preview)
   council run (--live | --mock) [options]
   council continue <runId|snapshot-path> (--live | --mock) [options]

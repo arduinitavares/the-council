@@ -19,7 +19,15 @@ If both copies are visible in this project, you may see two menu entries. Sync r
 
 In a discussion, the coordinator circulates arguments under stable labels. A participant might support automatic saving, learn that users frequently experiment on shared originals, and narrow their proposal to private drafts. The moderator reports that change only if the participant actually made it. Agreement, a conditional recommendation and a clear unresolved disagreement are all valid outcomes.
 
-Explore and Deliberate run through the skill. The CLI, audit telemetry and visualizer below describe the proof engine. Increasing `--rounds` only raises the audit limit.
+## Watch a session
+
+Open [the local viewer](src/visualizer/index.html) in your browser. On macOS, run `open src/visualizer/index.html` from this checkout. **Latest run** follows the newest session across modes. Select a discussion by project and topic or use the session URL from the moderator to follow just that discussion. **Follow** pauses or resumes updates.
+
+**Explore** and **Deliberate** show short participant summaries, directed challenges, replies and the moderator’s conclusion. Updates appear when the moderator records them. An exchange can end in disagreement. **Audit** shows evidence, votes and a formal verdict. Increasing `--rounds` only raises the Audit limit.
+
+For other repositories, sync the user skill as described above. Every moderator must use the same Council installation. The skill's example absolute path is specific to the original development machine. Substitute your installation's absolute path to `bin/council` on other machines. Start a new discussion with the updated skill. Earlier chats do not publish events retroactively.
+
+The moderator pipes JSON to `bin/council discuss` at start, during the exchange and at completion. See [the recording steps](skills/ask-council/SKILL.md#live-viewer) or `bin/council discuss --help`. Summaries persist in the installation’s git-ignored `.council/discussions/` directory. The selector lists the 25 most recently updated discussions. Keep the session URL to reopen an older one. Ask the moderator to skip recording for sensitive work.
 
 ## Preview a T3 Audit
 
@@ -50,7 +58,7 @@ bin/council run --live --backend t3 --preset t3-routine --policy docs/t3-routine
 
 Copy the Audit viewer URL printed when the live run starts into your browser. `bin/council --help` also prints the absolute `file://` URL for [src/visualizer/index.html](src/visualizer/index.html). The viewer loads runs from `.council/runs` in this checkout, so leave off `--output-dir` to see your run there.
 
-Append `?demo=1` to the viewer URL to try a simulated Audit without calling providers. Select **My runs** to return to your recordings.
+Append `?demo=explore`, `?demo=deliberate` or `?demo=1` (Audit) to the viewer URL to try a simulated session without calling providers. Select **My runs** to return to your recordings.
 
 The viewer opens **Discussion** during an Audit and **Verdict** when it finishes. Select a participant in **Map** to see their contribution. **Settings** shows the selected run’s Seats, Judge and first-vote limits. Older runs show **Unknown** where the recording is incomplete. The moon button switches between light and dark. The viewer is read-only.
 

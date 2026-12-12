@@ -1,7 +1,9 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const sample = new URLSearchParams(location.search).get('demo') === '1' ? CouncilRunData.example() : null;
+  const demo = new URLSearchParams(location.search).get('demo');
+  const sample = demo === '1' ? CouncilRunData.example() :
+    ['explore', 'deliberate'].includes(demo) ? CouncilRunData.discussionExample(demo) : null;
   $('my-runs').hidden = !sample;
   $('run-selector').hidden = !!sample;
   const theme = $('theme');
@@ -204,5 +206,8 @@
     $('discussion').textContent = 'Choose another run.';
     show('discussion');
   }
-  window.CouncilView = { render, sample, failed };
+  function reset() {
+    signature = lastKey = null;
+  }
+  window.CouncilView = { render, sample, failed, reset };
 })();

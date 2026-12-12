@@ -24,6 +24,7 @@ import {
   loadContinuationParent
 } from '../engine/continuation.js';
 import { loadConfigFile, resolveConfig } from '../engine/config.js';
+import { buildT3Plan, formatT3Plan, readModelPolicy } from './t3-plan.js';
 import { deserializeSnapshot } from '../telemetry/snapshot.js';
 import {
   persistRunTelemetry,
@@ -109,6 +110,7 @@ export const HELP_TEXT = `
 The Council — Multi-Agent Consensus Deliberation Engine (v0.1.0)
 
 Usage:
+  council plan [--backend t3] [--policy <path>] [options]  (offline T3 Audit preview)
   council run (--live | --mock) [options]
   council continue <runId|snapshot-path> (--live | --mock) [options]
   council login t3 [--url <mcp-url>] [--status] [--no-browser] [--json]
@@ -119,7 +121,8 @@ Usage:
 
 Options:
   -c, --config <path>         Path to JSON configuration file
-  -p, --preset <name>         Built-in preset (architecture, product-comparison, security-audit, argon-only, t3-best-of-families, best-of-families)
+  -p, --preset <name>         Built-in preset (architecture, product-comparison, security-audit, argon-only, t3-best-of-families, best-of-families, t3-routine)
+      --policy <path>         Check a JSON model and effort allowlist (plan or run --live --backend t3)
   -t, --topic <string>        Debate topic problem statement
   -e, --evidence <path>       Path to JSON or Markdown/text evidence file (repeatable)
   -r, --rounds <number>       Maximum deliberation rounds (default: 3)
@@ -148,7 +151,7 @@ Options:
       --url <mcp-url>         T3 MCP endpoint URL (login/logout, default: http://127.0.0.1:3773/mcp)
       --status                Show current T3 authentication status without refreshing or logging in
       --no-browser            Print T3 authorization URL without opening a browser tab
-      --json                  Output result strictly as JSON (includes "mode": "live" | "mock")
+      --json                  Output the plan or result as JSON
   -v, --verbose               Print real-time observer telemetry events to stderr
   -h, --help                  Show this help message
   -V, --version               Show version
@@ -252,6 +255,7 @@ export function parseCliArgs(rawArgs = []) {
       live: { type: 'boolean', short: 'l', default: false },
       mock: { type: 'boolean', short: 'm', default: false },
       backend: { type: 'string' },
+      policy: { type: 'string' },
       timeout: { type: 'string' },
       'seat-budget': { type: 'string' },
       seatBudget: { type: 'string' },
@@ -451,6 +455,11 @@ export async function runCli(rawArgs = process.argv.slice(2), io = {}) {
   if (values.version) {
     log('the-council v0.1.0 (Node ' + process.version + ')');
     return await safeExit(0);
+  }
+
+  if (values.policy !== undefined && command !== 'plan' && !(command === 'run' && values.live && !values.mock)) {
+    logErr('Configuration error: --policy requires plan or run --live --backend t3.');
+    return await safeExit(1);
   }
 
   if (command === 'login') {
@@ -687,10 +696,12 @@ export async function runCli(rawArgs = process.argv.slice(2), io = {}) {
     return await safeExit(0);
   }
 
-  if (command === 'run') {
+  if (command === 'run' || command === 'plan') {
     let overrides;
     let resolved;
+    let policy;
     try {
+      policy = readModelPolicy(values.policy);
       overrides = buildCliFlagsForConfig(values);
       if (Array.isArray(values.evidence) && values.evidence.length > 0) {
         const cliEvidence = [];
@@ -703,6 +714,14 @@ export async function runCli(rawArgs = process.argv.slice(2), io = {}) {
         resolved = loadConfigFile(values.config, overrides);
       } else {
         resolved = resolveConfig(overrides);
+      }
+      if (command === 'plan') {
+        if (values.live || values.mock || (values.backend !== undefined && values.backend !== 't3')) {
+          throw new Error('plan is an offline T3 preview. Omit --live, --mock and non-T3 backends.');
+        }
+        const plan = buildT3Plan(resolved, policy);
+        log(values.json ? JSON.stringify(plan, null, 2) : formatT3Plan(plan));
+        return await safeExit(plan.violations.length ? 1 : 0);
       }
     } catch (err) {
       logErr(`Configuration error: ${err.message}`);
@@ -731,6 +750,7 @@ export async function runCli(rawArgs = process.argv.slice(2), io = {}) {
       let backend;
       try {
         backend = resolveHarnessBackend(values.backend ?? io.backend);
+        if (policy && backend !== 't3') throw new Error('--policy requires --backend t3 for live runs.');
       } catch (err) {
         logErr(`Configuration error: ${err.message}`);
         return await safeExit(1);
@@ -792,6 +812,11 @@ export async function runCli(rawArgs = process.argv.slice(2), io = {}) {
               await adapter.resolveProjectId(effectiveCwd);
             }
           }
+        }
+
+        if (policy) {
+          const { violations } = buildT3Plan(resolved, policy, harnessRegistry);
+          if (violations.length) throw new Error('T3 policy denied dispatch:\n' + violations.join('\n'));
         }
 
         for (const { role, participant, adapter } of resolvedAdapters) {

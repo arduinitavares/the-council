@@ -16,6 +16,27 @@ In a discussion, the coordinator circulates arguments under stable labels. A par
 
 Explore and Deliberate run through the skill. The CLI, audit telemetry and visualizer below describe the proof engine. Increasing `--rounds` only raises the audit limit.
 
+## Preview a T3 Audit
+
+From the repository root, check the [routine preset](configs/t3-routine.json) against its [example policy](docs/t3-routine-policy.json).
+
+```sh
+bin/council plan --preset t3-routine --policy docs/t3-routine-policy.json
+```
+
+The preview runs offline. It uses the bundled T3 model catalog, launches no participants and leaves live availability unverified. Add `--json` for structured output. You can also pass `--config path/to/audit.json` and the same roster and timeout overrides you intend to use for a run.
+
+The routine preset uses Sol at high effort and Carbon at high effort as Seats, with Neon at xhigh as Judge. It preserves effort through voting and rebuttal. Voting allows 600,000 ms per Seat. Try `--seat-budget 145000` to see the effective first vote drop to 145,000 ms. Retries share the remaining phase budget. With `--retry-effort-fallback`, the preview also checks possible lower-effort retries after a timeout or tool denial. The example policy rejects those reductions.
+
+Copy the policy to a location you control and adjust its `allow` rules for your task. Each rule matches a role (`seat` or `judge`), harness, canonical model ID and list of allowed efforts. Use `[null]` for a model with fixed effort. A missing or malformed file supplied to `--policy` stops the command. Omitting the flag leaves operator policy unchecked. The CLI does not read personal policy documents.
+
+For a live Audit, pass the policy again. T3 checks current provider availability and the CLI checks the resolved selections against the policy before launching any participant. Both commands exit with code 1 on a policy conflict and identify the role and phase. The following command starts a real run and can consume credits.
+
+```sh
+bin/council run --live --backend t3 --preset t3-routine --policy docs/t3-routine-policy.json \
+  --topic "Does the migration preserve client behavior?" --evidence migration.md
+```
+
 ## Proof engine
 
 The Council coordinates structured deliberation among an arbitrary roster of autonomous AI seats across multi-model Orca harnesses (`codex`, `antigravity`, `cursor`). Debates proceed in rounds where participants submit structured Proofs (`check | citation | benchmark | derivation`). A dedicated, non-voting Judge audits proofs, admits/rejects them, and synthesizes Candidate clauses strictly citing admitted Proof IDs. Active seats vote to accept or raise proof-backed objections.

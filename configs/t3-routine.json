@@ -1,0 +1,29 @@
+{
+  "maxRounds": 3,
+  "minQuorum": 2,
+  "votingTimeoutMs": 600000,
+  "totalSeatBudgetMs": 600000,
+  "preserveVotingEffort": true,
+  "preserveRebuttalEffort": true,
+  "rebuttalTools": "none",
+  "judge": {
+    "id": "judge",
+    "harness": "antigravity",
+    "model": "gemini-4-neon (xhigh)",
+    "soul": "Evidence auditor: distinguish guarantees from unverified assumptions."
+  },
+  "seats": [
+    {
+      "id": "clients",
+      "harness": "codex",
+      "model": "gpt-6.2-sol (high)",
+      "soul": "Client maintainer: check compatibility and existing callers."
+    },
+    {
+      "id": "operations",
+      "harness": "antigravity",
+      "model": "gemini-4-carbon (high)",
+      "soul": "Operator: check rollout, failure modes and rollback."
+    }
+  ]
+}

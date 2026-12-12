@@ -14,6 +14,7 @@
 import { parseArgs } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   CouncilEngine,
   resolveVotingSeatConfig,
@@ -106,6 +107,9 @@ function attachVerboseTelemetryListeners(telemetry, logErr) {
   });
 }
 
+const PACKAGE_ROOT = path.resolve(import.meta.dirname, '../..');
+const AUDIT_VIEWER_URL = pathToFileURL(path.join(PACKAGE_ROOT, 'src', 'visualizer', 'index.html')).href;
+
 export const HELP_TEXT = `
 The Council — Multi-Agent Consensus Deliberation Engine (v0.1.0)
 
@@ -155,9 +159,10 @@ Options:
   -v, --verbose               Print real-time observer telemetry events to stderr
   -h, --help                  Show this help message
   -V, --version               Show version
-`;
 
-const PACKAGE_ROOT = path.resolve(import.meta.dirname, '../..');
+Audit viewer (live runs saved to the default output directory):
+  Open in a browser: ${AUDIT_VIEWER_URL}
+`;
 
 function resolveInputPath(rawPath) {
   const strPath = String(rawPath);
@@ -1007,6 +1012,11 @@ export async function runCli(rawArgs = process.argv.slice(2), io = {}) {
 
     if (liveWatcher) {
       liveWatcher.attach(engine.getTelemetry());
+      const viewerOutputDir = path.resolve(explicitOutputDir || DEFAULT_OUTPUT_DIR);
+      logErr(`Open the Audit viewer in a browser: ${AUDIT_VIEWER_URL}`);
+      if (viewerOutputDir !== DEFAULT_OUTPUT_DIR) {
+        logErr(`This run writes to ${viewerOutputDir}. The viewer loads runs from the default output directory.`);
+      }
     }
 
     if (composedSignal.aborted) {

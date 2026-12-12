@@ -4,7 +4,7 @@
   <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none';">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="color-scheme" content="light dark" />
   <title>The Council — Live Deliberation Visualizer</title>
   <style>
     :root {
@@ -707,6 +707,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="./run-view.css" />
 </head>
 <body>
   <a href="#heading-topic" class="skip-link">Skip to deliberation content</a>
@@ -715,34 +716,35 @@
     <!-- 1. Top Navigation & Status Bar -->
     <header class="top-bar">
       <div class="brand-cluster">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>
+        </svg>
         <span class="brand-title">The Council</span>
-        <span class="brand-sub">Live Research Visualizer</span>
-        <span id="badge-live-tag" class="brand-sub" style="color:var(--accent);">Latest Live Run</span>
+        <span id="simulated" hidden>Simulated</span>
+        <span id="badge-live-tag" class="sr-only" style="color:var(--accent);">Latest Live Run</span>
       </div>
 
       <div class="status-cluster">
         <label for="run-selector" class="sr-only">Select deliberation run</label>
         <select id="run-selector" class="control-select">
-          <option value="latest">Latest Run (Live Follow)</option>
+          <option value="latest">Latest run</option>
         </select>
-
-        <div id="status-pill" class="badge badge-running">
-          <span class="pulse-dot"></span>
-          <span id="status-pill-text">RUNNING</span>
-        </div>
-
-        <div class="timer-pill">
-          <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <time id="lbl-elapsed" datetime="PT0M0S">00:00</time>
-        </div>
 
         <button type="button" id="btn-live-follow" aria-pressed="true" class="active">
           <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>
           <span class="sr-only">Live Follow</span>
-          <span id="btn-live-follow-label" aria-hidden="true">Live Follow: ON (1s)</span>
+          <span aria-hidden="true">Follow</span>
+          <span id="btn-live-follow-label" class="sr-only" aria-hidden="true">Live Follow: ON (1s)</span>
         </button>
 
-        <span id="stream-badge" style="font-family:var(--mono); font-size:11px; color:var(--accent);"></span>
+        <span id="stream-badge" hidden></span>
+        <a id="my-runs" href="./index.html" hidden>My runs</a>
+        <button type="button" data-go="settings">Settings</button>
+        <button type="button" id="theme" aria-label="Dark mode" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -750,6 +752,47 @@
       <!-- 2. Question / Topic Card -->
       <section class="question-card" aria-labelledby="heading-topic">
         <h1 id="heading-topic" tabindex="-1">Waiting for live deliberation to connect...</h1>
+        <div class="run-status">
+          <span id="outcome" role="status"></span>
+          <div id="status-pill" hidden class="badge badge-running">
+            <span class="pulse-dot"></span>
+            <span id="status-pill-text">RUNNING</span>
+          </div>
+
+          <div class="timer-pill">
+            <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <time id="lbl-elapsed" datetime="PT0M0S">00:00</time>
+          </div>
+        </div>
+      </section>
+      <div id="inspection" hidden>
+        <span id="step-name"></span>
+        <button type="button" id="back-now">Return to latest</button>
+      </div>
+
+      <nav id="views" aria-label="Audit views">
+        <button type="button" data-go="discussion">Discussion</button>
+        <button type="button" data-go="verdict">Verdict</button>
+        <button type="button" data-go="map">Map</button>
+        <button type="button" data-go="evidence">Evidence</button>
+        <button type="button" data-go="activity">Activity</button>
+      </nav>
+
+      <div class="overview" data-panel="discussion verdict">
+        <section id="discussion" data-panel="discussion" aria-label="Discussion"></section>
+        <section id="answer" data-panel="verdict" aria-label="Verdict">
+          <h2 id="headline"></h2>
+          <p id="reason"></p>
+          <div id="concerns"></div>
+          <button type="button" id="evidence-link" data-go="evidence">Evidence</button>
+          <button type="button" id="activity-link" data-go="activity">Activity</button>
+        </section>
+        <aside id="votes" aria-label="Votes"></aside>
+      </div>
+
+      <section data-panel="settings" class="run-settings" aria-label="Run settings">
+        <h2>Run settings</h2>
+        <p id="run-id"></p>
         <div class="question-meta">
           <span class="meta-item">
             <strong>Phase:</strong> <span id="lbl-phase" style="font-family:var(--mono); color:var(--accent);">preflight</span>
@@ -760,132 +803,142 @@
           <span class="meta-item">
             <strong>Quorum:</strong> <span id="lbl-quorum">2</span> min
           </span>
-          <span class="meta-item">
-            <strong>Harnesses:</strong> <span id="lbl-harness-info">Codex · Antigravity · Cursor</span>
-          </span>
         </div>
+        <div id="config-list"></div>
+        <p>Voting limits apply to the first attempt. Retries share the remaining budget.</p>
+        <h2>Future Audits</h2>
+        <p>Copy <a href="../../configs/t3-routine.json">configs/t3-routine.json</a>, edit the participants and time limits, then preview your copy offline.</p>
+        <code>bin/council plan --config path/to/audit.json --policy docs/t3-routine-policy.json</code>
       </section>
 
-      <!-- 3. Answer-First Section (Guaranteed Above Fold on 1440x900) -->
-      <section class="surface-card" aria-labelledby="heading-answer" style="margin-top:16px;">
-        <div class="panel-header" style="margin-bottom:12px;">
-          <h2 id="heading-answer">Deliberation Verdict &amp; Proof-Backed Synthesis</h2>
-          <span id="lbl-verdict-status" class="badge badge-running">EVALUATING</span>
-        </div>
-
-        <div class="answer-grid">
-          <!-- Left Column: Verdict & Synthesis -->
-          <div class="verdict-panel">
-            <div id="verdict-box" class="verdict-banner running">
-              <div id="verdict-title" class="verdict-title">Deliberation in Progress</div>
-              <div id="verdict-body" class="verdict-body">Gathering structured evidence and testing hypotheses across multi-model participant seats.</div>
-            </div>
-
-            <div class="synthesis-card">
-              <div class="synthesis-title">Judge Candidate Synthesis (Proof-Bound)</div>
-              <div id="synthesis-text" class="synthesis-content">Awaiting initial proof collection before candidate synthesis can begin.</div>
-            </div>
-
-            <div id="transition-banner" class="transition-status" role="status" aria-live="polite">
-              <span id="transition-text">Deliberation engine connected. Awaiting state transitions.</span>
-            </div>
+      <section class="surface-card" data-panel="evidence" aria-label="Claims and objections">
+        <div class="clauses-panel">
+          <div class="panel-header">
+            <h2>Claims</h2>
+            <span id="lbl-clauses-count" style="font-size:12px; color:var(--text-muted); font-family:var(--mono);">0 clauses</span>
           </div>
 
-          <!-- Right Column: Clauses & Objections -->
-          <div class="clauses-panel">
+          <ul id="clauses-list" class="clauses-list" role="list">
+            <li class="clause-card" style="color:var(--text-muted);">No candidate clauses synthesized yet.</li>
+          </ul>
+
+          <div class="objections-box" id="concern-list">
             <div class="panel-header">
-              <h2>Candidate Clauses</h2>
-              <span id="lbl-clauses-count" style="font-size:12px; color:var(--text-muted); font-family:var(--mono);">0 clauses</span>
+              <h2>Open objections</h2>
+              <span id="lbl-objs-count" style="font-size:12px; color:var(--text-muted); font-family:var(--mono);">0 open</span>
             </div>
-
-            <ul id="clauses-list" class="clauses-list" role="list">
-              <li class="clause-card" style="color:var(--text-muted);">No candidate clauses synthesized yet.</li>
+            <ul id="objections-list" role="list">
+              <li style="font-size:12.5px; color:var(--green); margin-top:4px;">✓ 0 Open Objections · Consensus Gate Clear</li>
             </ul>
+          </div>
+        </div>
+      </section>
 
-            <div class="objections-box">
-              <div class="panel-header">
-                <h2>Open Objections</h2>
-                <span id="lbl-objs-count" style="font-size:12px; color:var(--text-muted); font-family:var(--mono);">0 open</span>
-              </div>
-              <ul id="objections-list" role="list">
-                <li style="font-size:12.5px; color:var(--green); margin-top:4px;">✓ 0 Open Objections · Consensus Gate Clear</li>
-              </ul>
+      <details data-panel="settings">
+        <summary>Participant diagnostics</summary>
+        <section class="surface-card" aria-labelledby="heading-roster" style="margin-top:16px;">
+          <div class="panel-header">
+            <h2 id="heading-roster">Participants</h2>
+            <span id="lbl-roster-count" style="font-size:12px; color:var(--text-muted); font-family:var(--mono);">0 seats</span>
+          </div>
+          <ul id="seats-grid" class="roster-grid" role="list"></ul>
+        </section>
+
+      </details>
+
+      <div data-panel="evidence">
+        <section class="surface-card" aria-labelledby="heading-proofs" style="margin-top:16px;">
+          <div class="panel-header">
+            <h2 id="heading-proofs">Proofs and judge notes</h2>
+            <span id="lbl-proofs-count" style="font-size:12px; color:var(--text-muted); font-family:var(--mono);">0 proofs</span>
+          </div>
+          <ul id="proofs-list" class="clauses-list" role="list" style="margin-top:10px; max-height:340px;">
+            <li class="clause-card" style="color:var(--text-muted);">No proofs submitted yet.</li>
+          </ul>
+        </section>
+
+      </div>
+
+      <div data-panel="map">
+        <div id="map" aria-label="Participant map"></div>
+        <div id="map-detail" aria-live="polite"></div>
+      </div>
+      <details data-panel="map">
+        <summary>Technical graphs</summary>
+        <section class="surface-card" aria-labelledby="heading-graphs" style="margin-top:16px;">
+          <h2 id="heading-graphs" class="sr-only">Deliberation Graphs</h2>
+          <div id="graphs-tablist" class="tabs-header" role="tablist" aria-labelledby="heading-graphs">
+            <button type="button" id="btn-tab-topology" role="tab" aria-selected="true" tabindex="0" class="active">State Machine Flow</button>
+            <button type="button" id="btn-tab-causal" role="tab" aria-selected="false" tabindex="-1">Causal Dependency DAG</button>
+          </div>
+
+          <div id="stage-topology" class="graph-stage" role="tabpanel" aria-labelledby="btn-tab-topology" tabindex="0">
+            <svg id="state-machine-svg" viewBox="0 0 1120 285" width="100%" height="265" role="img" aria-label="State machine transition graph"></svg>
+          </div>
+
+          <div id="stage-causal" class="graph-stage" role="tabpanel" aria-labelledby="btn-tab-causal" hidden>
+            <svg id="causal-dependency-svg" viewBox="0 0 1120 260" width="100%" style="min-height:240px;" role="img" aria-label="Causal artifact dependency graph"></svg>
+          </div>
+        </section>
+
+      </details>
+
+      <div data-panel="activity">
+        <section class="surface-card" aria-labelledby="heading-timeline" style="margin-top:16px;">
+          <div class="panel-header">
+            <h2 id="heading-timeline">Timeline</h2>
+            <button type="button" id="btn-jump-latest" class="btn-compact">Jump to Latest</button>
+          </div>
+          <ol id="timeline-list" class="timeline-list" role="list"></ol>
+        </section>
+
+      </div>
+      <details data-panel="activity">
+        <summary id="heading-answer">Decision details</summary>
+        <span id="lbl-verdict-status" class="badge badge-running">EVALUATING</span>
+        <div class="verdict-panel">
+          <div id="verdict-box" class="verdict-banner running">
+            <div id="verdict-title" class="verdict-title">Deliberation in Progress</div>
+            <div id="verdict-body" class="verdict-body">Gathering structured evidence and testing hypotheses across multi-model participant seats.</div>
+          </div>
+
+          <div class="synthesis-card">
+            <div class="synthesis-title">Proposal</div>
+            <div id="synthesis-text" class="synthesis-content">Awaiting initial proof collection before candidate synthesis can begin.</div>
+          </div>
+
+          <div id="transition-banner" class="transition-status" role="status" aria-live="polite">
+            <span id="transition-text"></span>
+          </div>
+        </div>
+      </details>
+      <details data-panel="activity" id="metrics">
+        <summary>Across all runs</summary>
+        <section id="telemetry-leaderboard-section" class="surface-card" aria-labelledby="heading-telemetry-leaderboard" style="margin-top:16px;">
+          <div class="panel-header" style="flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <h2 id="heading-telemetry-leaderboard">Voters and tools</h2>
+              <span id="lbl-telemetry-runs" class="badge" style="background:var(--bg-elevated); color:var(--text-secondary);">0 runs</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <label for="telemetry-group-by" class="sr-only">Group telemetry by</label>
+              <select id="telemetry-group-by" class="control-select">
+                <option value="model">By Model</option>
+                <option value="seat">By Seat</option>
+              </select>
+              <label for="telemetry-window" class="sr-only">Telemetry time window</label>
+              <select id="telemetry-window" class="control-select">
+                <option value="all">Window: All</option>
+                <option value="30d">Window: 30d</option>
+                <option value="7d">Window: 7d</option>
+              </select>
             </div>
           </div>
-        </div>
-      </section>
-
-      <!-- 4. Council Roster & Participant Telemetry -->
-      <section class="surface-card" aria-labelledby="heading-roster" style="margin-top:16px;">
-        <div class="panel-header">
-          <h2 id="heading-roster">Active Council Roster &amp; Live Telemetry</h2>
-          <span id="lbl-roster-count" style="font-size:12px; color:var(--text-muted); font-family:var(--mono);">0 seats</span>
-        </div>
-        <ul id="seats-grid" class="roster-grid" role="list"></ul>
-      </section>
-
-      <!-- 4b. Submitted Proofs & Judge Audit Trail -->
-      <section class="surface-card" aria-labelledby="heading-proofs" style="margin-top:16px;">
-        <div class="panel-header">
-          <h2 id="heading-proofs">Submitted Proofs &amp; Judge Audit Trail</h2>
-          <span id="lbl-proofs-count" style="font-size:12px; color:var(--text-muted); font-family:var(--mono);">0 proofs</span>
-        </div>
-        <ul id="proofs-list" class="clauses-list" role="list" style="margin-top:10px; max-height:340px;">
-          <li class="clause-card" style="color:var(--text-muted);">No proofs submitted yet.</li>
-        </ul>
-      </section>
-
-      <!-- 5. Deliberation Graphs (State Machine Flow & Causal DAG) -->
-      <section class="surface-card" aria-labelledby="heading-graphs" style="margin-top:16px;">
-        <h2 id="heading-graphs" class="sr-only">Deliberation Graphs</h2>
-        <div id="graphs-tablist" class="tabs-header" role="tablist" aria-labelledby="heading-graphs">
-          <button type="button" id="btn-tab-topology" role="tab" aria-selected="true" tabindex="0" class="active">State Machine Flow</button>
-          <button type="button" id="btn-tab-causal" role="tab" aria-selected="false" tabindex="-1">Causal Dependency DAG</button>
-        </div>
-
-        <div id="stage-topology" class="graph-stage" role="tabpanel" aria-labelledby="btn-tab-topology" tabindex="0">
-          <svg id="state-machine-svg" viewBox="0 0 1120 285" width="100%" height="265" role="img" aria-label="State machine transition graph"></svg>
-        </div>
-
-        <div id="stage-causal" class="graph-stage" role="tabpanel" aria-labelledby="btn-tab-causal" hidden>
-          <svg id="causal-dependency-svg" viewBox="0 0 1120 260" width="100%" style="min-height:240px;" role="img" aria-label="Causal artifact dependency graph"></svg>
-        </div>
-      </section>
-
-      <!-- 6. Chronological Deliberation Timeline -->
-      <section class="surface-card" aria-labelledby="heading-timeline" style="margin-top:16px;">
-        <div class="panel-header">
-          <h2 id="heading-timeline">Deliberation Activity Timeline</h2>
-          <button type="button" id="btn-jump-latest" class="btn-compact">Jump to Latest</button>
-        </div>
-        <ol id="timeline-list" class="timeline-list" role="list"></ol>
-      </section>
-
-      <!-- 7. Cross-Run Voter & Tool Telemetry Leaderboard -->
-      <section id="telemetry-leaderboard-section" class="surface-card" aria-labelledby="heading-telemetry-leaderboard" style="margin-top:16px;">
-        <div class="panel-header" style="flex-wrap:wrap; gap:8px;">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <h2 id="heading-telemetry-leaderboard">Cross-Run Voter &amp; Tool Telemetry Leaderboard</h2>
-            <span id="lbl-telemetry-runs" class="badge" style="background:var(--bg-elevated); color:var(--text-secondary);">0 runs</span>
+          <div id="telemetry-leaderboard-body" role="region" aria-labelledby="heading-telemetry-leaderboard" tabindex="0" style="margin-top:10px; overflow-x:auto;">
+            <div class="clause-card" style="color:var(--text-muted);">No completed run telemetry recorded yet.</div>
           </div>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <label for="telemetry-group-by" class="sr-only">Group telemetry by</label>
-            <select id="telemetry-group-by" class="control-select">
-              <option value="model">By Model</option>
-              <option value="seat">By Seat</option>
-            </select>
-            <label for="telemetry-window" class="sr-only">Telemetry time window</label>
-            <select id="telemetry-window" class="control-select">
-              <option value="all">Window: All</option>
-              <option value="30d">Window: 30d</option>
-              <option value="7d">Window: 7d</option>
-            </select>
-          </div>
-        </div>
-        <div id="telemetry-leaderboard-body" role="region" aria-labelledby="heading-telemetry-leaderboard" tabindex="0" style="margin-top:10px; overflow-x:auto;">
-          <div class="clause-card" style="color:var(--text-muted);">No completed run telemetry recorded yet.</div>
-        </div>
-      </section>
+        </section>
+      </details>
     </main>
   </div>
 
@@ -895,10 +948,13 @@
   <script src="../../.council/runs/latest.js"></script>
   <script src="../../.council/runs/telemetry-summary.js"></script>
   <script src="./council-visualizer.js"></script>
+  <script src="./run-data.js"></script>
+  <script src="./run-view.js"></script>
 
   <script>
     'use strict';
 
+    const view = typeof window !== 'undefined' && window.CouncilView;
     const ACTIVE_POLL_MS = 1000;
     const IDLE_POLL_MS = 2500;
 
@@ -1153,6 +1209,7 @@
     }
 
     function getLiveRun() {
+      if (view && view.sample) return view.sample;
       const runs = (typeof window !== 'undefined' && window.CouncilRuns) ||
                    (typeof globalThis !== 'undefined' && globalThis.CouncilRuns) || null;
       if (selectedRunId !== 'latest') {
@@ -1184,7 +1241,7 @@
       if (!Array.isArray(runIndex)) return;
       const targetValue = selectedRunId || sel.value || 'latest';
       let hasTargetOption = (targetValue === 'latest');
-      const optionDefs = [{ value: 'latest', text: 'Latest Run (Live Follow)' }];
+      const optionDefs = [{ value: 'latest', text: 'Latest run' }];
       for (let i = 0; i < runIndex.length; i++) {
         const entry = runIndex[i];
         if (!entry || entry.runId == null || entry.runId === '') continue;
@@ -1232,6 +1289,7 @@
     }
 
     function renderFailedRunLoad(failedRunId) {
+      if (view) view.failed();
       lastRenderStateSig = null;
       const safeId = String(failedRunId ?? '');
       const topicEl = document.getElementById('heading-topic');
@@ -1903,13 +1961,14 @@
       syncElapsedTimer();
       const liveRun = getLiveRun();
       const esc = escapeHtml;
+      if (view) view.render(liveRun, councilState, currentStepIdx, liveFollowActive, selectedRunId);
 
       if (!councilState) {
         const isAbortedPreflight = Boolean(liveRun && liveRun.isRunning === false);
         const initCfg = (liveRun && liveRun.initialConfig) ? liveRun.initialConfig : {};
-        const preflightTopic = initCfg.topic || (liveRun && (liveRun.topic || liveRun.title)) || (isAbortedPreflight ? 'Deliberation Run' : 'Waiting for live deliberation to start...');
-        const preflightMaxRounds = initCfg.maxRounds ?? 3;
-        const preflightQuorum = initCfg.minQuorum ?? 2;
+        const preflightTopic = initCfg.topic || (liveRun && (liveRun.topic || liveRun.title)) || (isAbortedPreflight ? 'Deliberation Run' : 'Waiting for an Audit');
+        const preflightMaxRounds = initCfg.maxRounds ?? '—';
+        const preflightQuorum = initCfg.minQuorum ?? '—';
         const emptySig = safeJsonSig({
           empty: true,
           selectedRunId: selectedRunId,
@@ -2037,9 +2096,9 @@
         const roundEl = document.getElementById('lbl-round');
         if (roundEl) roundEl.textContent = councilState.round ?? 0;
         const maxRoundsEl = document.getElementById('lbl-max-rounds');
-        if (maxRoundsEl) maxRoundsEl.textContent = councilState.maxRounds ?? 3;
+        if (maxRoundsEl) maxRoundsEl.textContent = councilState.maxRounds ?? '—';
         const quorumEl = document.getElementById('lbl-quorum');
-        if (quorumEl) quorumEl.textContent = councilState.minQuorum ?? 2;
+        if (quorumEl) quorumEl.textContent = councilState.minQuorum ?? '—';
 
         // 2. Status Badge & Timer
         const statusPill = document.getElementById('status-pill');
@@ -2115,6 +2174,7 @@
         // Transition Status (centralized polite live region #transition-banner)
         const transText = document.getElementById('transition-text');
         if (transText) {
+          transText.textContent = '';
           if (isStoppedWithoutVerdict && currentStepIdx === -1) {
             const abortedPhase = (terminalState && terminalState.phase) ? terminalState.phase : (councilState.phase || 'stopped');
             transText.textContent =
@@ -2499,7 +2559,7 @@
     // Bind programmatic listeners and initialize ARIA states, Live Follow & Elapsed Timer
     syncGraphTabDom();
     bindUiListeners();
-    startLiveFollow();
+    if (!view || !view.sample) startLiveFollow();
     renderAll();
   </script>
 </body>

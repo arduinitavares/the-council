@@ -15,6 +15,7 @@ const help = [
   'Pipe one JSON object to start, append events to, or finish a discussion.',
   'Start fields: mode (explore or deliberate), topic, participants, optional project.',
   'Append fields: id and events. Finish fields: id, status, conclusion, optional events.',
+  'Send updates for the same discussion in order, waiting for each command to finish.',
 ].join('\n');
 
 class DiscussionError extends Error {}
@@ -166,6 +167,32 @@ function record(input) {
   checkDirectory(storageRoot, starting);
   checkDirectory(directory, starting);
 
+  if (starting) return save(input, start);
+
+  // Reject overlapping commands for one discussion before either can read
+  // stale state. Each CLI process announces itself before checking for peers.
+  const prefix = input.id + '.writer-';
+  const marker = prefix + process.pid;
+  fs.mkdirSync(join(directory, marker), { recursive: true, mode: 0o700 });
+  try {
+    for (const name of fs.readdirSync(directory)) {
+      if (name === marker || !name.startsWith(prefix)) continue;
+      try {
+        process.kill(Number(name.slice(prefix.length)), 0); // Check liveness only.
+      } catch (err) {
+        if (err.code === 'ESRCH') continue;
+        throw err;
+      }
+      throw new DiscussionError('Concurrent update rejected. Wait for the other command to finish.');
+    }
+    return save(input, null);
+  } finally {
+    fs.rmdirSync(join(directory, marker));
+  }
+}
+
+function save(input, start) {
+  const starting = start !== null;
   const sessions = loadSessions();
   const previous = starting ? undefined : sessions.find(({ id }) => id === input.id);
   if (!starting && !previous) throw new DiscussionError('Unknown discussion ID.');

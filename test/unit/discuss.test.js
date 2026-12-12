@@ -144,6 +144,28 @@ test('records normalized plain text from another cwd and keeps audits separate',
   assert.equal(readFileSync(join(audits, 'index.js'), 'utf8'), 'audit sentinel');
 });
 
+test('rejects a concurrent finish on the same discussion and ignores a departed writer', async (t) => {
+  const { storage, run, startSession, readSession, projectB } = fixture(t);
+  const { id } = await startSession();
+  // Represent a paused CLI process between reading the session and appending.
+  const marker = join(storage, id + '.writer-' + process.pid);
+  mkdirSync(marker);
+  const finish = { id, status: 'complete', conclusion: 'Done' };
+  const conflict = await run(finish);
+  assert.equal(conflict.code, 1);
+  assert.match(conflict.stderr, /Concurrent update rejected/);
+  assert.equal(readSession(id).status, 'running');
+  await startSession(start, { cwd: projectB }); // Another project can continue recording.
+  rmSync(marker, { recursive: true });
+
+  const departed = execFileSync(process.execPath, ['-p', 'process.pid'], { encoding: 'utf8' }).trim();
+  mkdirSync(join(storage, id + '.writer-' + departed));
+  assert.equal((await run({ id, events: [opening] })).code, 0);
+  assert.equal((await run(finish)).code, 0);
+  assert.equal(readSession(id).events[0].text, opening.text);
+  assert.equal(readSession(id).status, 'complete');
+});
+
 test('rejects invalid operations without echoing input or changing a session', async (t) => {
   const { run, startSession, readSession, readIndex } = fixture(t);
   const { id } = await startSession();

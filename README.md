@@ -31,16 +31,28 @@ bin/council plan --preset t3-routine --policy docs/t3-routine-policy.json
 
 The preview runs offline. It uses the bundled T3 model catalog, launches no participants and leaves live availability unverified. Add `--json` for structured output. You can also pass `--config path/to/audit.json` and the same roster and timeout overrides you intend to use for a run.
 
+For a future Audit, copy [configs/t3-routine.json](configs/t3-routine.json) and edit the roster, models, efforts or timeouts in your copy. Check it with `bin/council plan --config path/to/audit.json --policy docs/t3-routine-policy.json` before using the same `--config` and policy for a live run.
+
 The routine preset uses Sol at high effort and Carbon at high effort as Seats, with Neon at xhigh as Judge. It preserves effort through voting and rebuttal. Voting allows 600,000 ms per Seat. Try `--seat-budget 145000` to see the effective first vote drop to 145,000 ms. Retries share the remaining phase budget. With `--retry-effort-fallback`, the preview also checks possible lower-effort retries after a timeout or tool denial. The example policy rejects those reductions.
 
 Copy the policy to a location you control and adjust its `allow` rules for your task. Each rule matches a role (`seat` or `judge`), harness, canonical model ID and list of allowed efforts. Use `[null]` for a model with fixed effort. A missing or malformed file supplied to `--policy` stops the command. Omitting the flag leaves operator policy unchecked. The CLI does not read personal policy documents.
 
-For a live Audit, pass the policy again. T3 checks current provider availability and the CLI checks the resolved selections against the policy before launching any participant. Both commands exit with code 1 on a policy conflict and identify the role and phase. The following command starts a real run and can consume credits.
+## Quickstart for a live Audit
+
+Use Node.js 22 or newer and run these commands from the repository root. If T3 needs authentication, run `bin/council login t3 --no-browser` and open its authorization URL.
+
+After previewing the preset, pass the same policy to the live command. T3 checks provider availability and the CLI checks the resolved selections against the policy before launching any participant. Both commands exit with code 1 on a policy conflict and identify the role and phase. Replace `migration.md` with your evidence file. A live Audit can consume credits.
 
 ```sh
 bin/council run --live --backend t3 --preset t3-routine --policy docs/t3-routine-policy.json \
   --topic "Does the migration preserve client behavior?" --evidence migration.md
 ```
+
+Copy the Audit viewer URL printed when the live run starts into your browser. `bin/council --help` also prints the absolute `file://` URL for [src/visualizer/index.html](src/visualizer/index.html). The viewer loads runs from `.council/runs` in this checkout, so leave off `--output-dir` to see your run there.
+
+Append `?demo=1` to the viewer URL to try a simulated Audit without calling providers. Select **My runs** to return to your recordings.
+
+The viewer opens **Discussion** during an Audit and **Verdict** when it finishes. Select a participant in **Map** to see their contribution. **Settings** shows the selected run’s Seats, Judge and first-vote limits. Older runs show **Unknown** where the recording is incomplete. The moon button switches between light and dark. The viewer is read-only.
 
 ## Proof engine
 
@@ -112,18 +124,13 @@ Consensus requires unanimous acceptance from active seats, meeting minimum quoru
 7. **Read-Only Tool Policy & Verification Injections (R3: #25)**: Deliberation seats and the Judge enforce a strict tool access policy (`tools: 'none' | 'read-only'`, defaulting to `'read-only'`). Write tools are strictly forbidden and rejected at configuration validation. For `read-only` participants, verification directives are injected into prompt contracts instructing seats to inspect codebases, specifications, or benchmarks before submitting proofs or voting, and instructing the Judge to spot-check citations before admitting proofs. For `cursor-agent`, CLI invocation enforces `--mode plan` and `--sandbox enabled`.
 8. **Configurable Time Budgets & Dynamic Effort-Scaled Timeouts (R3: #25)**: Per-turn timeouts (`timeoutMs`) can be configured globally or per-seat/judge. Unset timeouts dynamically scale by reasoning effort tier (`max`/`xhigh`: 300s, `high`: 240s, `medium`/`low`: 120s, default: 60s). Structured output extraction evaluates multi-block markdown code blocks in reverse order and extracts balanced-brace candidates, ensuring model outputs parse resiliently even when preceded by extensive read-only tool chatter.
 
-Ordinary validation and quota retries preserve the phase's turn timeout within the remaining phase budget. Validation retries receive bounded corrective guidance. Timeout and headless-tool-denial recovery keeps a separate 90-second ceiling and the evidence-readiness gate before tools can be removed. Retry diagnostics record `turnTimeoutMs` and `timeoutReason`; voting and rebuttal phase caps still apply.
+Ordinary validation and quota retries preserve the phase's turn timeout within the remaining phase budget. Validation retries receive bounded corrective guidance. Timeout and headless-tool-denial recovery keeps a separate 90-second ceiling and the evidence-readiness gate before tools can be removed. Retry diagnostics record `turnTimeoutMs` and `timeoutReason`. Voting and rebuttal phase caps still apply.
 
 `--retry-effort-fallback` is opt-in. It caps eligible timeout/denial recovery at medium effort without raising low effort or changing model families. Unsupported fallback fails explicitly. Antigravity capability preflight uses `agy models` when enabled. Requested and effective settings remain visible in retry diagnostics.
 
-## Quickstart
+## Running tests
 
-### Prerequisites
-- Node.js >= 22.0.0
-- npm >= 10.0.0
-
-### Running Tests
-The test suite runs hermetically using Node's native test runner (`node:test`):
+Use Node.js 22 or newer and npm 10 or newer. The test suite uses Node's native test runner (`node:test`).
 
 ```bash
 # Run all tests
@@ -153,25 +160,19 @@ npm run test:e2e
 │   ├── harness/                  # Orca harness adapters (codex, antigravity, cursor, mock)
 │   ├── telemetry/                # Real-time observer pub/sub & snapshots
 │   ├── engine/                   # Consensus engine coordinator
+│   ├── visualizer/               # Audit viewer and live watcher
 │   └── cli/                      # CLI entry point
 ├── test/
 │   ├── unit/                     # Unit test suites
 │   ├── integration/              # Multi-component integration tests
 │   ├── e2e/                      # Opaque-box E2E test suites
 │   └── fixtures/                 # Scenario fixtures
-├── docs/
-│   ├── adr/                      # Architectural Decision Records
-│   └── prototype-context-pointer.md  # Prototype Governance Rule 6 pointer
-└── prototype/                    # Intact interactive visualizer prototype
-    ├── council-state-machine.html
-    ├── council-machine.js
-    ├── council-visualizer.js
-    └── council-walkthroughs.js
+├── benchmark/                    # Matched review pilot and offline scoring
+└── docs/
+    ├── adr/                      # Architectural Decision Records
+    └── prototype-context-pointer.md  # Prototype Governance Rule 6 pointer
 ```
 
-## Prototype & Governance
+## Prototype provenance
 
-In compliance with Prototype Governance Rule 6, the initial interactive prototype has been captured to a dedicated throwaway branch:
-- Branch: `prototype/council-state-machine`
-- Context Pointer: [docs/prototype-context-pointer.md](docs/prototype-context-pointer.md)
-- Interactive Visualizer: Open `prototype/council-state-machine.html` in a web browser.
+The [prototype context pointer](docs/prototype-context-pointer.md) records the original interactive prototype at commit `954e6ef` under Prototype Governance Rule 6.

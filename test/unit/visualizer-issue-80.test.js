@@ -1149,12 +1149,12 @@ describe('Issue #80 — Criterion 4: Accessible Telemetry Leaderboard <table>, s
 });
 
 describe('Issue #80 — Criterion 5: Dark-theme tokens, computed WCAG 2.1 AA contrast, target sizes, scrollbars & CSS hygiene', () => {
-  it('declares color-scheme: dark, defines --bg-elevated, and leaves zero undefined var(--*) CSS tokens in index.html', () => {
+  it('offers light and dark schemes, defines --bg-elevated, and leaves zero undefined var(--*) CSS tokens in index.html', () => {
     const html = readVisualizerHtml();
     const css = extractInlineStyleSource(html);
     const { tokens, props } = parseRootCssTokens(css);
 
-    assert.match(html, /<meta\s+name="color-scheme"\s+content="dark"\s*\/?>/);
+    assert.match(html, /<meta\s+name="color-scheme"\s+content="light dark"\s*\/?>/);
     assert.equal(props.get('color-scheme'), 'dark', ':root must declare color-scheme: dark');
     assert.ok(tokens.has('--bg-elevated'), ':root must define --bg-elevated');
 

@@ -26,7 +26,10 @@ export function installSkill({ scope = 'project', workspaceSkillsRoot, userSkill
   const dir = path.join(selected, 'ask-council');
   const target = path.join(dir, 'SKILL.md');
   const otherFile = path.join(other, 'ask-council', 'SKILL.md');
-  const source = fs.readFileSync(SOURCE_SKILL_PATH);
+  const template = fs.readFileSync(SOURCE_SKILL_PATH, 'utf8');
+  const source = Buffer.from(scope === 'user'
+    ? template.replace('<!-- installed-council -->', () => 'Installed executable `' + path.join(PACKAGE_ROOT, 'bin', 'council') + '`')
+    : template);
   const otherPath = fs.existsSync(otherFile) ? otherFile : undefined;
 
   if (fs.lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() ||

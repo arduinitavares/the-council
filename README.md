@@ -25,9 +25,9 @@ Open [the local viewer](src/visualizer/index.html) in your browser. On macOS, ru
 
 **Explore** and **Deliberate** show short participant summaries, directed challenges, replies and the moderator’s conclusion. Updates appear when the moderator records them. An exchange can end in disagreement. **Audit** shows evidence, votes and a formal verdict. Increasing `--rounds` only raises the Audit limit.
 
-For other repositories, sync the user skill as described above. Every moderator must use the same Council installation. The skill's example absolute path is specific to the original development machine. Substitute your installation's absolute path to `bin/council` on other machines. Start a new discussion with the updated skill. Earlier chats do not publish events retroactively.
+Syncing the user skill records the absolute path to this installation. Repeat the sync if you move it. New discussions in any project will use this viewer. For a discussion already underway, ask the moderator to reload the skill, start recording and share the session link. Earlier messages are only shown if the moderator summarizes them as catch-up.
 
-The moderator pipes JSON to `bin/council discuss` at start, during the exchange and at completion. See [the recording steps](skills/ask-council/SKILL.md#live-viewer) or `bin/council discuss --help`. Summaries persist in the installation’s git-ignored `.council/discussions/` directory. The selector lists the 25 most recently updated discussions. Keep the session URL to reopen an older one. Ask the moderator to skip recording for sensitive work.
+The moderator pipes JSON to `bin/council discuss` at start, during the exchange and at completion. See [the recording steps](skills/ask-council/SKILL.md#live-viewer) or `bin/council discuss --help`. Summaries persist in the installation’s git-ignored `.council/discussions/` directory. The selector keeps the newest discussion and up to 24 others by most recent update. Keep the session URL to reopen an older one. Ask the moderator to skip recording for sensitive work.
 
 ## Preview a T3 Audit
 

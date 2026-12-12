@@ -933,7 +933,10 @@ describe('Challenger M7-2: Adversarial Stress & Verification Suite (Issues #71 &
         assert.equal(fs.existsSync(user), false);
         fs.writeFileSync(project, 'Custom project rules');
         assert.ok(sync('--user').includes(project));
-        assert.equal(fs.readFileSync(user, 'utf8'), source);
+        const executable = path.join(fs.realpathSync(cwd), 'bin', 'council');
+        const installed = fs.readFileSync(user, 'utf8');
+        assert.ok(installed.includes(executable));
+        assert.equal(installed.replace(/^Installed executable .*$/m, '<!-- installed-council -->'), source);
         assert.equal(fs.readFileSync(project, 'utf8'), 'Custom project rules');
         fs.writeFileSync(user, 'Custom user rules');
         const report = sync();

@@ -871,8 +871,8 @@ describe('Unit: Council CLI Runner (src/cli/index.js & bin/council)', () => {
         );
 
         const skillContent = fs.readFileSync(targetSkillFile, 'utf8');
-        assert.match(skillContent, /\/Users\/aaat\/projects\/the-council\/bin\/council/);
-        assert.match(skillContent, /open \/Users\/aaat\/projects\/the-council\/src\/visualizer\/index\.html/);
+        assert.ok(skillContent.includes(path.join(repoRoot, 'bin', 'council')));
+        assert.ok(skillContent.includes('open "$(dirname "$COUNCIL")/../src/visualizer/index.html"'));
         assert.doesNotMatch(skillContent, /^\s*\.\/bin\/council/m);
         assert.doesNotMatch(skillContent, /^\s*open src\/visualizer\/index\.html/m);
       } finally {

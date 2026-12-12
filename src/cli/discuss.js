@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import { basename, join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const storageRoot = fileURLToPath(new URL('../../.council', import.meta.url));
@@ -102,21 +101,6 @@ function checkDirectory(path, create) {
   if (!stat.isDirectory()) throw new DiscussionError('Discussion storage must use local directories.');
 }
 
-async function lockStorage() {
-  const lock = join(directory, '.write-lock');
-  const deadline = performance.now() + 5_000;
-  while (true) {
-    try {
-      fs.mkdirSync(lock, { mode: 0o700 });
-      return lock;
-    } catch (err) {
-      if (err.code !== 'EEXIST') throw err;
-      if (performance.now() >= deadline) throw new DiscussionError('Discussion storage is locked by another writer or an interrupted write.');
-      await delay(20);
-    }
-  }
-}
-
 function loadSessions() {
   return fs.readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js') && sessionId.test(entry.name.slice(0, -3)))
@@ -132,7 +116,7 @@ function loadSessions() {
       }
       return session;
     })
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
 }
 
 function script(prefix, data) {
@@ -142,27 +126,38 @@ function script(prefix, data) {
   return prefix + json + scriptEnd;
 }
 
-function publish(session, recent) {
-  const pinned = join(directory, session.id + '.js');
-  const index = join(directory, 'index.js');
-  const suffix = '.' + randomUUID() + '.tmp';
-  const options = { mode: 0o600, flag: 'wx' };
+function publish(name, contents) {
+  const target = join(directory, name);
+  const temp = target + '.' + randomUUID() + '.tmp';
   try {
-    fs.writeFileSync(index + suffix, script(indexPrefix, recent), options);
-    fs.writeFileSync(pinned + suffix, script(sessionPrefix, session), options);
-    fs.renameSync(pinned + suffix, pinned);
-    try {
-      fs.renameSync(index + suffix, index);
-    } catch {
-      throw new DiscussionError('Discussion saved, but the recent discussion index could not be published.');
-    }
+    fs.writeFileSync(temp, contents, { mode: 0o600, flag: 'wx' });
+    fs.renameSync(temp, target);
   } finally {
-    fs.rmSync(index + suffix, { force: true });
-    fs.rmSync(pinned + suffix, { force: true });
+    fs.rmSync(temp, { force: true });
   }
 }
 
-async function record(input) {
+function recentIndex() {
+  const sessions = loadSessions();
+  const recent = sessions.slice(0, 25);
+  const newest = sessions.reduce((a, b) => a.startedAt >= b.startedAt ? a : b);
+  if (!recent.includes(newest)) recent[recent.length - 1] = newest;
+  return script(indexPrefix, recent);
+}
+
+function refreshIndex() {
+  // Each moderator owns one pinned file. Recheck after publishing in case
+  // another project changed its file while we were building the shared list.
+  let next = recentIndex();
+  while (true) {
+    const snapshot = next;
+    publish('index.js', snapshot);
+    next = recentIndex();
+    if (next === snapshot) return;
+  }
+}
+
+function record(input) {
   const starting = input.id === undefined;
   const start = starting ? normalizeStart(input) : null;
   if (!starting && (typeof input.id !== 'string' || !sessionId.test(input.id))) {
@@ -171,28 +166,27 @@ async function record(input) {
   checkDirectory(storageRoot, starting);
   checkDirectory(directory, starting);
 
-  // Scan and publish under the same lock so distinct sessions cannot overwrite the shared index.
-  const lock = await lockStorage();
+  const sessions = loadSessions();
+  const previous = starting ? undefined : sessions.find(({ id }) => id === input.id);
+  if (!starting && !previous) throw new DiscussionError('Unknown discussion ID.');
+  const latest = sessions.length ? Date.parse(sessions[0].updatedAt) + 1 : 0;
+  const timestamp = new Date(Math.max(Date.now(), latest)).toISOString();
+  const session = starting ? {
+    id: 'discussion-' + randomUUID(),
+    ...start,
+    events: [],
+    startedAt: timestamp,
+    updatedAt: timestamp,
+    status: 'running',
+    conclusion: null,
+  } : updateSession(input, previous, timestamp);
+  publish(session.id + '.js', script(sessionPrefix, session));
   try {
-    const sessions = loadSessions();
-    const previous = starting ? undefined : sessions.find(({ id }) => id === input.id);
-    if (!starting && !previous) throw new DiscussionError('Unknown discussion ID.');
-    const latest = sessions.length ? Date.parse(sessions[0].updatedAt) + 1 : 0;
-    const timestamp = new Date(Math.max(Date.now(), latest)).toISOString();
-    const session = starting ? {
-      id: 'discussion-' + randomUUID(),
-      ...start,
-      events: [],
-      startedAt: timestamp,
-      updatedAt: timestamp,
-      status: 'running',
-      conclusion: null,
-    } : updateSession(input, previous, timestamp);
-    publish(session, [session, ...sessions.filter(({ id }) => id !== session.id)].slice(0, 25));
-    return session.id;
-  } finally {
-    fs.rmdirSync(lock);
+    refreshIndex();
+  } catch {
+    throw new DiscussionError('Discussion saved, but the recent discussion index could not be published.');
   }
+  return session.id;
 }
 
 export async function runDiscuss(args) {
@@ -213,7 +207,7 @@ export async function runDiscuss(args) {
     } catch {
       throw new DiscussionError('Expected one JSON object on stdin.');
     }
-    const id = await record(object(input, 'Input'));
+    const id = record(object(input, 'Input'));
     if (input.id === undefined) {
       const url = new URL('../visualizer/index.html', import.meta.url);
       url.searchParams.set('discussion', id);

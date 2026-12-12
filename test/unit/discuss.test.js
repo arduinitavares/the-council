@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,9 +25,10 @@ function fixture(t) {
   }
   writeFileSync(join(install, 'src', 'cli', 'index.js'), 'export function runCli() { console.log("main CLI"); }');
 
+  const executable = join(install, 'bin', 'council');
   const storage = join(install, '.council', 'discussions');
   const run = (input, { cwd = projectA, args = ['discuss'], raw = false } = {}) => new Promise((resolve, reject) => {
-    const child = execFile(join(install, 'bin', 'council'), args, { cwd }, (err, stdout, stderr) => {
+    const child = execFile(executable, args, { cwd }, (err, stdout, stderr) => {
       if (err && typeof err.code !== 'number') reject(err);
       else resolve({ code: err?.code ?? 0, stdout, stderr });
     });
@@ -67,6 +68,18 @@ test('discuss help leaves storage alone and the main CLI still receives other co
 
 test('records normalized plain text from another cwd and keeps audits separate', async (t) => {
   const { install, projectA, storage, run, readSession, readIndex, startSession } = fixture(t);
+  // Install from a checkout with spaces, then use the recorded path in project A.
+  for (const dir of ['scripts', 'skills/ask-council']) mkdirSync(join(install, dir), { recursive: true });
+  for (const file of ['scripts/install-skill.js', 'skills/ask-council/SKILL.md']) {
+    copyFileSync(new URL(file, root), join(install, file));
+  }
+  const home = join(install, 'home');
+  execFileSync(process.execPath, [join(install, 'scripts/install-skill.js'), '--user'], {
+    cwd: projectA, env: { ...process.env, HOME: home },
+  });
+  const skill = readFileSync(join(home, '.agents/skills/ask-council/SKILL.md'), 'utf8');
+  assert.ok(skill.includes('Installed executable `' + join(install, 'bin', 'council') + '`'));
+  assert.ok(skill.includes('"$COUNCIL" discuss'));
   const audits = join(install, '.council', 'runs');
   mkdirSync(audits, { recursive: true });
   writeFileSync(join(audits, 'index.js'), 'audit sentinel');
@@ -97,6 +110,8 @@ test('records normalized plain text from another cwd and keeps audits separate',
     }
   }
 
+  // An interrupted writer must never block the next moderator.
+  mkdirSync(join(storage, '.write-lock'));
   const challenge = { kind: 'challenge', from: 'B', to: 'A', text: ' Explain this. ' };
   const update = await run({ id, events: [{ ...opening, packet: 'private' }, challenge] });
   assert.deepEqual(update, { code: 0, stdout: '', stderr: '' });
@@ -186,6 +201,13 @@ test('parallel writers preserve sessions across projects and retain older pinned
   assert.equal(readSession(first.id).events.length, 1);
   assert.equal(readSession(second.id).status, 'stopped');
   assert.equal(readSession(second.id).project, 'project-b');
+
+  const newest = await startSession();
+  const older = [first, ...others.slice(1)];
+  const results = await Promise.all(older.map(({ id }) => run({ id, events: [opening] })));
+  for (const result of results) assert.equal(result.code, 0, result.stderr);
+  assert.equal(readIndex().length, 25);
+  assert.ok(readIndex().some(({ id }) => id === newest.id));
 });
 
 test('refuses to redirect discussion storage through a symlink', { skip: process.platform === 'win32' }, async (t) => {

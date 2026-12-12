@@ -23,6 +23,7 @@ jobs:
       contents: read
       issues: read
     outputs:
+      category: ${{ steps.prepare.outputs.category }}
       report: ${{ steps.codex.outputs.final-message }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,5 +63,6 @@ jobs:
       - name: Recheck the issue and add labels
         env:
           GH_TOKEN: ${{ github.token }}
+          PREPARED_CATEGORY: ${{ needs.classify.outputs.category }}
           REPORT: ${{ needs.classify.outputs.report }}
         run: node scripts/issue-triage.js label

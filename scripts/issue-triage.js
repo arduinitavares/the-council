@@ -7,6 +7,7 @@ const repository = 'arduinitavares/the-council';
 const owner = 22860948;
 const categories = ['bug', 'enhancement'];
 const states = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human'];
+const decisions = [...states, 'wontfix', 'invalid', 'duplicate'];
 
 function github(endpoint, labels) {
   const args = ['api', endpoint];
@@ -53,7 +54,7 @@ function validate({ category, state, reason, acceptance, questions }) {
   }
 }
 
-export function triage(event, report, api = github) {
+export function triage(event, report, api = github, preparedCategory) {
   const original = event.issue;
   if (event.action !== 'opened' || event.repository?.full_name !== repository ||
       event.sender?.id !== owner || original?.user?.id !== owner || original.pull_request ||
@@ -67,10 +68,11 @@ export function triage(event, report, api = github) {
 
   const labels = issue.labels.map(label => label.name.toLowerCase());
   const existing = categories.filter(category => labels.includes(category));
-  if (existing.length > 1 || labels.some(label =>
-    states.includes(label) || ['wontfix', 'invalid', 'duplicate'].includes(label))) return;
+  if (existing.length > 1 || labels.some(label => decisions.includes(label))) return;
 
-  if (report === undefined) return { prompt: promptFor(issue, existing[0]) };
+  const currentCategory = existing[0] ?? 'none';
+  if (report === undefined) return { prompt: promptFor(issue, existing[0]), category: currentCategory };
+  if (currentCategory !== preparedCategory) return;
   validate(report);
   const { category, state, reason, acceptance, questions } = report;
   if (existing.length && existing[0] !== category) return;
@@ -80,6 +82,12 @@ export function triage(event, report, api = github) {
   const result = api(`${endpoint}/labels`, additions);
   if (!additions.every(name => result.some(label => label.name === name))) {
     throw new Error('GitHub did not confirm the requested labels.');
+  }
+  // GitHub's additive write cannot atomically check the previous labels. A
+  // competing manual edit is never safe to undo with a second blind write.
+  if (result.some(({ name }) => (decisions.includes(name) && name !== decision) ||
+      (categories.includes(name) && name !== category))) {
+    throw new Error('Concurrent label change. Review the conflicting labels on GitHub.');
   }
 
   // Keep model text inert in the run summary. No issue body edits or comments.
@@ -92,10 +100,11 @@ export function triage(event, report, api = github) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { GITHUB_EVENT_PATH, RUNNER_TEMP, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY, REPORT } = process.env;
   const event = JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8'));
-  const result = triage(event, process.argv[2] === 'label' ? JSON.parse(REPORT) : undefined);
+  const result = triage(event, process.argv[2] === 'label' ? JSON.parse(REPORT) : undefined,
+    github, process.env.PREPARED_CATEGORY);
   if (result?.prompt) {
     writeFileSync(join(RUNNER_TEMP, 'triage.txt'), result.prompt);
-    appendFileSync(GITHUB_OUTPUT, 'eligible=true\n');
+    appendFileSync(GITHUB_OUTPUT, `category=${result.category}\neligible=true\n`);
   } else {
     appendFileSync(GITHUB_STEP_SUMMARY, result?.summary ?? 'Skipped changed or already triaged issue.\n');
   }

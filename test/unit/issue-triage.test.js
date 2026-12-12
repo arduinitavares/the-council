@@ -19,6 +19,7 @@ const report = {
 
 function simulate(changes = {}, decision = report) {
   const writes = [];
+  const prepared = triage(event, undefined, () => ({ ...event.issue, ...changes }));
   const result = triage(event, decision, (endpoint, labels) => {
     if (!labels) {
       assert.equal(endpoint, 'repos/arduinitavares/the-council/issues/42');
@@ -27,7 +28,7 @@ function simulate(changes = {}, decision = report) {
     assert.equal(endpoint, 'repos/arduinitavares/the-council/issues/42/labels');
     writes.push(labels);
     return labels.map(name => ({ name }));
-  });
+  }, prepared?.category);
   return { result, writes };
 }
 
@@ -99,5 +100,25 @@ test('all schema labels work and model text stays inside the summary code block'
 });
 
 test('a missing label in the GitHub response fails the job', () => {
-  assert.throws(() => triage(event, report, (_, labels) => labels ? [] : event.issue), /did not confirm/);
+  assert.throws(() => triage(event, report, (_, labels) => labels ? [] : event.issue, 'none'), /did not confirm/);
+});
+
+test('an owner removing the category during classification wins over the model', () => {
+  const prepared = triage(event, undefined, () => ({ ...event.issue, labels: [{ name: 'bug' }] }));
+  assert.equal(prepared.category, 'bug');
+  const result = triage(event, report, (_, additions) => {
+    assert.equal(additions, undefined);
+    return event.issue;
+  }, prepared.category);
+  assert.equal(result, undefined);
+});
+
+test('a competing state during the label write is flagged without deleting labels', () => {
+  let writes = 0;
+  assert.throws(() => triage(event, report, (_, additions) => {
+    if (!additions) return event.issue;
+    writes++;
+    return [...additions, 'needs-info'].map(name => ({ name }));
+  }, 'none'), /Concurrent label change/);
+  assert.equal(writes, 1);
 });

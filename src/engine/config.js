@@ -896,14 +896,15 @@ export function resolveConfig(userConfig = {}) {
       ? userConfig._explicitGlobalSeatBudget
       : (userConfig.totalSeatBudgetMs !== undefined ||
           userConfig.seatBudget !== undefined ||
-          userConfig['seat-budget'] !== undefined);
+          userConfig['seat-budget'] !== undefined ||
+          presetDefinition?.totalSeatBudgetMs !== undefined);
 
   const resolvedSeatBudget =
     userConfig.totalSeatBudgetMs !== undefined
       ? userConfig.totalSeatBudgetMs
       : (userConfig.seatBudget !== undefined
           ? userConfig.seatBudget
-          : (userConfig['seat-budget'] !== undefined ? userConfig['seat-budget'] : undefined));
+          : (userConfig['seat-budget'] !== undefined ? userConfig['seat-budget'] : presetDefinition?.totalSeatBudgetMs));
 
   const hasExplicitGlobalVotingTimeout =
     typeof userConfig._explicitVotingTimeout === 'boolean'
@@ -937,7 +938,9 @@ export function resolveConfig(userConfig = {}) {
                   : 1)));
 
   const resolvedPreserveVotingEffort =
-    typeof userConfig.preserveVotingEffort === 'boolean' ? userConfig.preserveVotingEffort : false;
+    typeof userConfig.preserveVotingEffort === 'boolean'
+      ? userConfig.preserveVotingEffort
+      : presetDefinition?.preserveVotingEffort === true;
 
   const resolvedVotingTools =
     userConfig.votingTools !== undefined

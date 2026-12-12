@@ -1,0 +1,7 @@
+{
+  "allow": [
+    { "role": "judge", "harness": "antigravity", "model": "gemini-4-neon", "efforts": ["xhigh"] },
+    { "role": "seat", "harness": "codex", "model": "gpt-6.2-sol", "efforts": ["high"] },
+    { "role": "seat", "harness": "antigravity", "model": "gemini-4-carbon", "efforts": ["high"] }
+  ]
+}

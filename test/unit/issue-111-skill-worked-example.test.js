@@ -61,7 +61,8 @@ describe('Issue #111: Worked gRPC load-balancing condition & skill mirror parity
 
       const expectedWorkspaceDest = path.join(tmpWorkspaceRoot, 'ask-council', 'SKILL.md');
       const expectedUserDest = path.join(tmpUserRoot, 'ask-council', 'SKILL.md');
-      assert.deepEqual(result.installedPaths, [expectedWorkspaceDest, expectedUserDest]);
+      assert.deepEqual(result.installedPaths, [expectedWorkspaceDest]);
+      assert.equal(fs.existsSync(expectedUserDest), false);
 
       const sourceBytes = fs.readFileSync(SOURCE_SKILL_PATH);
       const sourceDigest = sha256File(SOURCE_SKILL_PATH);

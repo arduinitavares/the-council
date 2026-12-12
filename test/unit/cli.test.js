@@ -843,9 +843,14 @@ describe('Unit: Council CLI Runner (src/cli/index.js & bin/council)', () => {
           userSkillsRoot: tmpUserRoot,
           workspaceSkillsRoot: tmpWorkspaceRoot
         });
-        assert.ok(result.installedPaths.length >= 2);
         const targetSkillFile = path.join(tmpUserRoot, 'ask-council', 'SKILL.md');
         const tempWorkspaceSkillFile = path.join(tmpWorkspaceRoot, 'ask-council', 'SKILL.md');
+        assert.deepEqual(result.installedPaths, [tempWorkspaceSkillFile]);
+        assert.equal(fs.existsSync(tmpUserRoot), false);
+        const user = installSkill({
+          scope: 'user', userSkillsRoot: tmpUserRoot, workspaceSkillsRoot: tmpWorkspaceRoot
+        });
+        assert.deepEqual(user.installedPaths, [targetSkillFile]);
         assert.ok(fs.existsSync(targetSkillFile), 'Installed SKILL.md must exist');
         assert.equal(fs.lstatSync(targetSkillFile).isSymbolicLink(), false, 'Installed SKILL.md must not be a symlink');
         assert.ok(fs.existsSync(tempWorkspaceSkillFile), 'Installed workspace SKILL.md must exist');

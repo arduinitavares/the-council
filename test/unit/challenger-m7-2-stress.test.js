@@ -915,16 +915,36 @@ describe('Challenger M7-2: Adversarial Stress & Verification Suite (Issues #71 &
         }
         fs.mkdirSync(path.dirname(unrelated), { recursive: true });
         fs.writeFileSync(unrelated, 'Independent installation');
-        execFileSync('npm', ['run', 'sync-skills'], { cwd, env: { ...process.env, HOME: home } });
+        const options = { cwd, env: { ...process.env, HOME: home }, encoding: 'utf8' };
+        const sync = (...flags) => execFileSync('npm', ['run', 'sync-skills', '--', ...flags], options);
+        sync();
+        sync();
         assert.equal(fs.readFileSync(unrelated, 'utf8'), 'Independent installation');
         assert.deepEqual(fs.readdirSync(path.join(cwd, skills)), ['ask-council']);
         const source = fs.readFileSync(path.join(root, 'skills/ask-council/SKILL.md'), 'utf8');
         assert.doesNotMatch(source, /\.\.\/council\/SKILL\.md/);
-        for (const base of [root, cwd, home]) {
+        for (const base of [root, cwd]) {
           const target = path.join(base, skills, 'ask-council', 'SKILL.md');
           assert.ok(fs.lstatSync(target).isFile());
           assert.equal(fs.readFileSync(target, 'utf8'), source);
         }
+        const project = path.join(cwd, skills, 'ask-council', 'SKILL.md');
+        const user = path.join(home, skills, 'ask-council', 'SKILL.md');
+        assert.equal(fs.existsSync(user), false);
+        fs.writeFileSync(project, 'Custom project rules');
+        assert.ok(sync('--user').includes(project));
+        assert.equal(fs.readFileSync(user, 'utf8'), source);
+        assert.equal(fs.readFileSync(project, 'utf8'), 'Custom project rules');
+        fs.writeFileSync(user, 'Custom user rules');
+        const report = sync();
+        assert.ok(report.includes(user));
+        assert.equal(fs.readFileSync(user, 'utf8'), 'Custom user rules');
+        assert.equal(fs.readFileSync(project, 'utf8'), source);
+        const backup = fs.readdirSync(path.dirname(project)).find(name => name.startsWith('SKILL.md.bak-'));
+        assert.ok(backup && report.includes(backup));
+        assert.equal(fs.readFileSync(path.join(path.dirname(project), backup), 'utf8'), 'Custom project rules');
+        assert.throws(() => sync('--uesr'));
+        assert.equal(fs.readFileSync(unrelated, 'utf8'), 'Independent installation');
       } finally {
         fs.rmSync(cwd, { recursive: true, force: true });
       }

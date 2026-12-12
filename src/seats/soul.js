@@ -299,6 +299,14 @@ function judgeItemsCiteWorkspacePath(proofs, openObjections) {
 const CLARIFICATION_TOOL_FREE_DIRECTIVE =
   'Do not invoke any tools (no shell, file reads, or web searches) on this clarification turn. Inspect only the provided Topic Handoff.';
 
+// Each turn can start in a fresh thread. Include role guidance without importing
+// the seat's voting instructions into the judge or discovery prompts.
+function formatRoleGuidance({ temperament, rules }) {
+  const posture = temperament && temperament !== 'custom' ? `\nTemperament: ${temperament}` : '';
+  if (!Array.isArray(rules) || !rules.length) return posture;
+  return `${posture}\n### Reasoning Directives:\n${rules.map((r, i) => `${i + 1}. ${r}`).join('\n')}`;
+}
+
 /**
  * Formats the system prompt preamble establishing the Seat's identity and Soul temperament.
  * @param {Soul | string} soulInput
@@ -310,15 +318,12 @@ const CLARIFICATION_TOOL_FREE_DIRECTIVE =
  */
 export function formatSoulSystemPrompt(soulInput, seatContext) {
   const soul = createSoul(soulInput);
-  const rulesList = soul.rules.length > 0
-    ? `\n### Reasoning Directives:\n${soul.rules.map((r, i) => `${i + 1}. ${r}`).join('\n')}`
-    : '';
 
   return `You are Seat "${seatContext.id}" (${seatContext.model} on harness "${seatContext.harness}") in The Council consensus engine.
 
 ## Your Configured Soul & Perspective:
 - Archetype: ${soul.name}
-- Domain Lens: ${soul.lens}${rulesList}
+- Domain Lens: ${soul.lens}${formatRoleGuidance(soul)}
 
 ## Deliberation Invariants:
 1. Intellectual Rigor: Argue strictly through your domain lens while adhering to empirical truth.
@@ -348,7 +353,7 @@ export function formatClarificationPrompt({ soul, seat, topic, batch, maxBatches
 Topic Handoff:
 "${topic}"
 
-As Seat "${seat?.id || 'seat'}" with Soul "${s.name}" (${s.lens}), inspect this topic handoff.
+As Seat "${seat?.id || 'seat'}" with Soul "${s.name}" (${s.lens}), inspect this topic handoff.${formatRoleGuidance(s)}
 Are there missing constraints, workload ambiguities, or unstated assumptions that must be clarified before deliberation begins?
 
 ${directive}
@@ -530,7 +535,7 @@ ${ANTI_CHEATING_RULE}\n`;
 
   return `### Deliberation Round ${resolvedRound}/${resolvedMaxRounds} — Proof Submission
 ${contextBlock}
-As Seat "${seat?.id || 'seat'}" embodying "${s.name}" (${s.lens}), submit a structured Proof substantiating your position.${rebuttalBlock}
+As Seat "${seat?.id || 'seat'}" embodying "${s.name}" (${s.lens}), submit a structured Proof substantiating your position.${formatRoleGuidance(s)}${rebuttalBlock}
 ${verificationBlock}
 OUTPUT CONTRACT (strict JSON):
 {
@@ -687,7 +692,7 @@ ${clauseList}
 Admitted Proofs this Round:
 ${proofList}
 ${myOpenObjectionsSection}
-As Seat "${seat?.id || 'seat'}" embodying "${s.name}" (${s.lens}), evaluate if this Candidate satisfies your criteria.
+As Seat "${seat?.id || 'seat'}" embodying "${s.name}" (${s.lens}), evaluate if this Candidate satisfies your criteria.${formatRoleGuidance(s)}
 - If you accept: voting "accept" will automatically withdraw any open objections you previously raised.
 - If you object: you MUST provide a concrete "reason" and cite an admitted "proofId" substantiating your dissent. Proofs with status "partially_admitted" are valid citations for their narrowed Admitted Core and may be cited in "proofId" if that narrowed core refutes a Candidate Clause.
 - Consistency & verification audit: Verify both Candidate Summary and Candidate Clauses against Topic, cited proofs and caveats (Judge Note and Admitted Core), and Your Open Objections from Prior Rounds; explicitly require unavailable upstream verification to be labeled as a limitation or abstention rather than presented as verified fact.
@@ -884,7 +889,7 @@ export function formatJudgePrompt({
   return `### THE COUNCIL — JUDGE AUDIT AND SYNTHESIS ROUND ${round}/${resolvedMaxRounds}
 Topic: "${resolvedTopic}"
 Judge: ${judge?.id || 'judge'} (${judge?.model || 'model'})
-Soul: ${judgeSoul.name || 'Impartial Proof Auditor'}: ${judgeSoul.lens || ''}
+Soul: ${judgeSoul.name || 'Impartial Proof Auditor'}: ${judgeSoul.lens || ''}${formatRoleGuidance(judgeSoul)}
 ${groundingSection}${priorContextSection}
 Submitted Proofs for Auditing:
 ${proofList}

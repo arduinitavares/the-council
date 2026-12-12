@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { CouncilEngine } from '../../src/engine/council-engine.js';
 import {
   STANDARD_SOULS,
   validateSoulConfig,
@@ -96,6 +97,22 @@ describe('Unit: Soul Temperaments & Prompt Injections (src/seats/soul.js)', () =
       const s1 = new Soul('Architect: Scalability');
       const s2 = createSoul(s1);
       assert.equal(s1, s2);
+    });
+
+    it('preserves role instructions through roster setup and state cloning', () => {
+      const role = STANDARD_SOULS.PRAGMATIC_ENGINEER;
+      for (const soul of [role, createSoul(role)]) {
+        const member = { harness: 'codex', model: 'gpt-6.2-sol (high)', soul };
+        const engine = new CouncilEngine({
+          topic: 'Review compatibility', judge: { id: 'judge', ...member },
+          seats: ['a', 'b'].map(id => ({ id, ...member }))
+        });
+        engine.initRoster();
+        for (const participant of [...engine.state.seats, engine.state.judge]) {
+          assert.deepEqual(participant.soul.rules, role.rules);
+          assert.equal(participant.soul.temperament, role.temperament);
+        }
+      }
     });
 
     it('throws if creating Soul with invalid config', () => {

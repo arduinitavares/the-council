@@ -1,8 +1,22 @@
 # The Council
 
-> Multi-agent consensus deliberation engine with dynamic seats, structured proof validation, judge synthesis, and excused-seat objection preservation.
+> Compare independent viewpoints, challenge assumptions and see what changed. Use the proof engine for formal audits.
 
-## Overview
+## Start a discussion
+
+Use [Ask Council](skills/ask-council/SKILL.md) for a discussion or an evidence-backed audit. Run `npm run sync-skills` to copy `ask-council` into the project and your user skills directory. Save any local customizations to that skill first.
+
+| Request | What happens |
+| --- | --- |
+| `/ask-council Explore the trade-offs of autosave` | Participants map alternatives and question the assumptions behind them. |
+| `/ask-council Should this editor save directly to the original file?` | Participants give independent views, challenge a peer and respond before the moderator recommends a course. |
+| `/ask-council Audit the migration against this compatibility contract using the proof engine` | A judge checks evidence and proposes a resolution for a vote. |
+
+In a discussion, the coordinator circulates arguments under stable labels. A participant might support automatic saving, learn that users frequently experiment on shared originals, and narrow their proposal to private drafts. The moderator reports that change only if the participant actually made it. Agreement, a conditional recommendation and a clear unresolved disagreement are all valid outcomes.
+
+Explore and Deliberate run through the skill. The CLI, audit telemetry and visualizer below describe the proof engine. Increasing `--rounds` only raises the audit limit.
+
+## Proof engine
 
 The Council coordinates structured deliberation among an arbitrary roster of autonomous AI seats across multi-model Orca harnesses (`codex`, `antigravity`, `cursor`). Debates proceed in rounds where participants submit structured Proofs (`check | citation | benchmark | derivation`). A dedicated, non-voting Judge audits proofs, admits/rejects them, and synthesizes Candidate clauses strictly citing admitted Proof IDs. Active seats vote to accept or raise proof-backed objections.
 

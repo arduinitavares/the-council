@@ -191,17 +191,21 @@ describe('Unit: Built-in Council Presets & Preset-Aware resolveConfig', () => {
       assert.throws(() => registry.get('antigravity').validateModel('not-gemini-4-argon-high'), /not permitted under Antigravity route/);
       assert.throws(() => registry.get('cursor').validateModel('grok-4.7 (ultra)'), /Unsupported reasoning effort/);
       assert.throws(() => registry.get('cursor').validateModel('composer-2.5 (high)'), /not permitted under Cursor route/);
+    });
 
-      // Also verify skills/ask-council/SKILL.md matches COUNCIL_PRESETS models and contains no rejected models
-      const skillPath = path.resolve(import.meta.dirname, '../../skills/ask-council/SKILL.md');
-      const skillContent = fs.readFileSync(skillPath, 'utf8');
-      assert.doesNotMatch(skillContent, /gpt-5-sol/);
-      assert.doesNotMatch(skillContent, /grok-4-skeptic/);
-      for (const preset of Object.values(COUNCIL_PRESETS)) {
-        assert.ok(skillContent.includes(preset.judge.model), `SKILL.md must include judge model ${preset.judge.model}`);
-        for (const seat of preset.seats) {
-          assert.ok(skillContent.includes(seat.model), `SKILL.md must include seat model ${seat.model}`);
-        }
+    it('uses a valid explicit T3 audit example without depending on the legacy preset catalog', async () => {
+      const { T3HarnessAdapter } = await import('../../src/harness/t3.js');
+      const skill = fs.readFileSync(new URL('../../skills/ask-council/SKILL.md', import.meta.url), 'utf8');
+      const example = JSON.parse(skill.split('```json')[1].split('```')[0]);
+      assert.ok(example.judge && example.seats.length >= 2);
+      assert.doesNotMatch(skill, /grok|gpt-6-astra|gemini-4-argon|--live -p /i);
+      const config = resolveConfig(example);
+      assert.deepEqual(validateConfig(config).errors, []);
+      assert.ok(config.preserveVotingEffort && config.preserveRebuttalEffort);
+      for (const participant of [config.judge, ...config.seats]) {
+        const adapter = new T3HarnessAdapter({ provider: participant.harness, mcpClient: {} });
+        const selection = adapter.translateModelSelection(participant.model);
+        assert.ok(selection.options, 'An explicit effort must reach T3');
       }
     });
   });
@@ -389,7 +393,7 @@ describe('Unit: Built-in Council Presets & Preset-Aware resolveConfig', () => {
       }
     });
 
-    it('resolves best-of-families with all 5 voter seats including carbon-voter (gemini-4-carbon-high) and verifies live adapter and skill parity (#75)', async () => {
+    it('resolves best-of-families with all 5 voter seats including carbon-voter (gemini-4-carbon-high) and verifies live adapter support (#75)', async () => {
       const { HarnessRegistry } = await import('../../src/harness/index.js');
       const registry = new HarnessRegistry();
 
@@ -424,14 +428,6 @@ describe('Unit: Built-in Council Presets & Preset-Aware resolveConfig', () => {
           `best-of-families seat "${seat.id}" (${seat.harness} / ${seat.model}) must pass validateModel`
         );
       }
-
-      const skillPath = path.resolve(import.meta.dirname, '../../skills/ask-council/SKILL.md');
-      const agentSkillPath = path.resolve(import.meta.dirname, '../../.agents/skills/ask-council/SKILL.md');
-      const skillContent = fs.readFileSync(skillPath, 'utf8');
-      const agentSkillContent = fs.readFileSync(agentSkillPath, 'utf8');
-      assert.equal(skillContent, agentSkillContent, 'skills/ask-council/SKILL.md and .agents/skills/ask-council/SKILL.md must stay in sync');
-      assert.ok(skillContent.includes('carbon-voter'), 'SKILL.md must document carbon-voter');
-      assert.ok(skillContent.includes('gemini-4-carbon-high'), 'SKILL.md must document gemini-4-carbon-high');
     });
   });
 });

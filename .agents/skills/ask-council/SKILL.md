@@ -62,11 +62,15 @@ If the recorder fails, tell the user which updates are unavailable and continue 
 
 **Same-thread follow-ups.** Send only new, labeled peer input and the next question. Include any changed constraints. Do not repeat the scenario, role, rules, evidence or earlier turns the recipient already has. On a fresh thread or after context loss, first restore what is missing from the question, role, configured rules, constraints and evidence. Include the participant's own earlier statements, peer arguments and pending challenges needed for this pass.
 
+New evidence verified between passes is an exception to the peer-input restriction above. Before the next pass, give all active participants the same short, separately labeled **Evidence update** alongside their peer input. Include the source, scope and observed result. Keep your preference or recommendation out of the update.
+
 1. **Independent openings.** Send each participant the shared question, evidence, constraints and their own role instructions, including configured rules, once in their opening message. Ask each participant for a position or interpretation, its strongest reason, a credible alternative, and what would change their view. Label factual claims, assumptions and value judgments. Do not show other openings or propose an answer yet.
 2. **Peer challenges.** Circulate the labeled openings to the others before synthesis, including when everyone picked the same option. Ask each participant to restate a specific peer's strongest point fairly, identify the premise or trade-off that matters most and pose a concrete question to its author. Route attention so each opening gets a response. When views coincide, test a shared assumption or a case where the advice might fail. Never invent opposition.
 3. **Answers and revisions.** Send each challenge to the participant it addresses. For arguments already in context, name the speaker and pass without quoting them again. Ask them to answer it directly and state what they now keep, qualify, change or withdraw and why. A reasoned unchanged position is valid. Invite a new option if the exchange suggests one. A difference in priorities is legitimate even when all facts are agreed.
 
 Usually stop here. Allow one more focused exchange only if a specific unresolved question could materially change the answer and the budget permits. Stop earlier if the user asks or participants become unavailable. Agreement alone never skips the first exchange. Never repeat votes to force agreement.
+
+**Example.** After two independent openings, rerun a collection read filtered to `status=active` on a local fixture with 101 active records. If it returns all 101 despite an assumed 100-record cap, send both participants that same observation alongside their respective peer input and ask whether it changes their views. With no new evidence, use the usual concise follow-up.
 
 ### Report the discussion
 

@@ -8,6 +8,14 @@ import { pathToFileURL } from 'node:url';
 const PACKAGE_ROOT = path.resolve(import.meta.dirname, '..');
 const SOURCE_SKILL_PATH = path.join(PACKAGE_ROOT, 'skills', 'ask-council', 'SKILL.md');
 
+// An existing ancestor can link the two scopes before the first install.
+function destination(dir) {
+  if (fs.existsSync(dir)) return fs.realpathSync(dir);
+  const parent = path.dirname(dir);
+  if (parent === dir) return dir;
+  return path.join(destination(parent), path.basename(dir));
+}
+
 /** Update one discovery root. Keep customized copies recoverable. */
 export function installSkill({ scope = 'project', workspaceSkillsRoot, userSkillsRoot } = {}) {
   if (scope !== 'project' && scope !== 'user') throw new Error('Expected project or user scope.');
@@ -20,11 +28,11 @@ export function installSkill({ scope = 'project', workspaceSkillsRoot, userSkill
   const source = fs.readFileSync(SOURCE_SKILL_PATH);
   const otherPath = fs.existsSync(otherFile) ? otherFile : undefined;
 
-  fs.mkdirSync(dir, { recursive: true });
-  if (fs.lstatSync(dir).isSymbolicLink() ||
-      (otherPath && fs.realpathSync(dir) === fs.realpathSync(path.dirname(otherFile)))) {
+  if (fs.lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() ||
+      destination(dir) === destination(path.dirname(otherFile))) {
     throw new Error(`Check the linked skill directory before syncing: ${dir}`);
   }
+  fs.mkdirSync(dir, { recursive: true });
 
   const current = fs.lstatSync(target, { throwIfNoEntry: false });
   let backupPath;

@@ -43,6 +43,17 @@ describe('Issue #111: Worked gRPC load-balancing condition & skill mirror parity
     );
   });
 
+  it('refuses a first install when project and user skills share a directory', t => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'council-linked-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const userSkillsRoot = path.join(root, 'user');
+    const workspaceSkillsRoot = path.join(root, 'project');
+    fs.mkdirSync(userSkillsRoot);
+    fs.symlinkSync(userSkillsRoot, workspaceSkillsRoot, 'dir');
+    assert.throws(() => installSkill({ workspaceSkillsRoot, userSkillsRoot }), /linked skill directory/);
+    assert.deepEqual(fs.readdirSync(userSkillsRoot), []);
+  });
+
   it('installSkill copies skills/ask-council/SKILL.md byte-identically as real files into temp directories (replacing pre-existing symlinks)', () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'council-issue-111-'));
     const tmpWorkspaceRoot = path.join(tmpRoot, 'workspace-skills');

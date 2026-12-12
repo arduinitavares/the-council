@@ -57,7 +57,7 @@ The moderator alone records progress. Send one JSON object per call on standard 
 
 If a user asks to watch an exchange already in progress, use its existing session if available. Otherwise, check the original participants against the current roster before recording. If they differ, explain that the viewer cannot attach this exchange and continue in chat with the original participants. Never relabel them or launch replacements to make a recording. If they match, include only confirmed earlier contributions, label those summaries as catch-up and continue with new replies. Times in the viewer indicate when summaries were recorded.
 
-If recording fails after roster verification for a storage error, tell the user which updates are unavailable and continue the conversation. Do not restart participants, invent missing events or resend a possibly recorded update.
+After roster verification, report any recording failure and say which updates are unavailable. Continue with the same participants and existing session ID, if any. Do not restart participants, invent missing events or resend a possibly recorded update.
 
 ### Participant exchange
 
@@ -98,7 +98,7 @@ Use `-e, --evidence <path>` with Markdown, plain text, a JSON array of `{ "label
 
 Preserve the original topic. Only for a request about the smallest safe change, compare the smallest justified action with leaving things unchanged and name a check that could reverse the call. Never append this objective by default.
 
-Use the config returned by the roster check, or the user's approved config when no roster is configured. Before planning, make a single private copy in a temporary directory outside the project. Set `CONFIG` to that copy's absolute path. Set `TOPIC` to the original question.
+Use the config returned by the roster check, or the user's approved config when no roster is configured. Before planning, make a single private copy in a temporary directory outside the project. In each shell, set `CONFIG` to that same copy's absolute path and `TOPIC` to the original question before running the commands below.
 
 Run `"$COUNCIL" plan --config "$CONFIG" --json` and compare the judge and every seat, including voting, rebuttal and retries, with the approved roster. Stop on any mismatch. Use the same unchanged private copy for the live run even if the original file changes. If the user requests a change, repeat the roster check and planning. Remove your temporary copy when the Audit ends or is cancelled.
 

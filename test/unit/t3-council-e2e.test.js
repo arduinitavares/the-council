@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CouncilEngine, resolveVotingSeatConfig } from '../../src/engine/council-engine.js';
+import { CouncilEngine, resolveRebuttalSeatConfig, resolveVotingSeatConfig } from '../../src/engine/council-engine.js';
 import { resolveConfig, validateConfig } from '../../src/engine/config.js';
 import { validateRetryFallbackCapability } from '../../src/engine/recovery.js';
 import {
@@ -498,27 +498,31 @@ describe('Task 4: T3 MCP coexistence wiring, CLI preflight, recovery catalog & C
     assert.match(noProj.err, /No registered T3 project matches cwd/i);
   });
 
-  it('resolves configs/t3-best-of-families.json preset and validates initial and downshifted voting models across all 3 T3 harnesses', () => {
+  it('keeps the T3 roster and requested efforts through deliberation, rebuttals and voting', () => {
     const resolved = resolveConfig({ preset: 't3-best-of-families', topic: 'T3 preset validation' });
-    assert.deepEqual(
-      resolved.seats.map((s) => s.id),
-      ['sol-voter', 'neon-voter', 'carbon-voter', 'grok-voter']
-    );
-    const grokSeat = resolved.seats.find((s) => s.id === 'grok-voter');
-    assert.equal(grokSeat?.model, 'grok-4.7-high');
-    assert.equal(grokSeat?.timeoutMs, undefined);
     const cfgCheck = validateConfig(resolved);
     assert.equal(cfgCheck.valid, true, cfgCheck.errors.join('; '));
 
-    const participants = [{ role: 'judge', item: resolved.judge }, ...resolved.seats.map((s) => ({ role: 'seat', item: s }))];
-    for (const { role, item } of participants) {
+    const participants = [resolved.judge, ...resolved.seats];
+    assert.deepEqual(participants.map(({ id, harness, model }) => [id, harness, model]), [
+      ['judge-astra', 'codex', 'gpt-6.3-astra (xhigh)'],
+      ['astra-voter', 'codex', 'gpt-6.3-astra (xhigh)'],
+      ['carbon-voter', 'antigravity', 'gemini-4-carbon (high)'],
+      ['neon-voter', 'antigravity', 'gemini-4-neon (xhigh)'],
+      ['opus-voter', 'antigravity', 'claude-opus-5-5 (medium)']
+    ]);
+    for (const item of participants) {
       const adapter = new T3HarnessAdapter({ provider: item.harness });
-      adapter.validateModel(item.model);
-      const expectedTimeout = item.id === 'carbon-voter' || item.id === 'grok-voter' ? 240000 : 300000;
-      assert.equal(adapter.resolveTimeoutMs(item.model), expectedTimeout);
-      if (role === 'seat') {
-        const votingCfg = resolveVotingSeatConfig(item, resolved, { harness: adapter });
-        adapter.validateModel(votingCfg.model);
+      const initial = adapter.translateModelSelection(item.model);
+      assert.equal(item.timeoutMs, undefined);
+      const timeouts = { xhigh: 300000, high: 240000, medium: 120000 };
+      const effort = initial.options.reasoningEffort ?? initial.options.thought_level;
+      assert.equal(adapter.resolveTimeoutMs(item.model), timeouts[effort]);
+      if (item === resolved.judge) continue;
+      const vote = resolveVotingSeatConfig(item, resolved);
+      assert.equal(vote.votingTimeoutMs, 600_000, item.id);
+      for (const phase of [vote, resolveRebuttalSeatConfig(item, resolved)]) {
+        assert.deepEqual(adapter.translateModelSelection(phase.model, phase), initial);
       }
     }
   });

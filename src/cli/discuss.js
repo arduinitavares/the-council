@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
-import { basename, join } from 'node:path';
+import { homedir } from 'node:os';
+import { basename, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const storageRoot = fileURLToPath(new URL('../../.council', import.meta.url));
@@ -11,7 +12,8 @@ const sessionPrefix = 'globalThis.CouncilDiscussion = ';
 const indexPrefix = 'globalThis.CouncilDiscussions = ';
 const scriptEnd = ';\n';
 const help = [
-  'Usage: council discuss [--help]',
+  'Usage: council discuss [--help | --roster]',
+  'Use --roster before dispatch to preview the configured T3 participants and efforts.',
   'Pipe one JSON object to start, append events to, or finish a discussion.',
   'Start fields: mode (explore or deliberate), topic, participants, optional project.',
   'Append fields: id and events. Finish fields: id, status, conclusion, optional events.',
@@ -41,7 +43,37 @@ function choice(value, allowed, field) {
   return value;
 }
 
-function normalizeStart(input) {
+async function readRoster() {
+  const file = join(homedir(), '.agents', 'skills', 'ask-council', 'roster.json');
+  if (!fs.lstatSync(file, { throwIfNoEntry: false })) return { configured: false };
+  try {
+    const profile = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!isAbsolute(profile.config)) throw new Error();
+    const raw = JSON.parse(fs.readFileSync(profile.config, 'utf8'));
+    if (!raw.judge?.model || !raw.seats?.length || !raw.seats.every(s => s.model)) throw new Error();
+    const { resolveConfig } = await import('../engine/config.js');
+    const { T3HarnessAdapter } = await import('../harness/t3.js');
+    const config = resolveConfig(raw);
+    const select = ({ harness, model, reasoningEffort }) =>
+      new T3HarnessAdapter({ provider: harness, mcpClient: {} }).translateModelSelection(model, { reasoningEffort });
+    const launches = config.seats.map((seat, i) => ({
+      id: i < 26 ? String.fromCharCode(65 + i) : 'P' + (i + 1),
+      modelSelection: select(seat),
+    }));
+    const participants = launches.map(({ id, modelSelection: { model, options } }) => {
+      const effort = options && Object.values(options)[0];
+      return { id, model: effort ? model + ' (' + effort + ')' : model };
+    });
+    return {
+      configured: true, config: profile.config, participants, launches, judge: select(config.judge),
+      askCouncilAstra63Xhigh: profile.askCouncilAstra63Xhigh === true,
+    };
+  } catch {
+    throw new DiscussionError('Cannot resolve the Ask Council roster. Check roster.json and its absolute config path before dispatch.');
+  }
+}
+
+function normalizeStart(input, roster) {
   const mode = choice(input.mode, ['explore', 'deliberate'], 'mode');
   const topic = nonempty(input.topic, 'topic');
   const project = input.project === undefined ? basename(process.cwd()) : nonempty(input.project, 'project');
@@ -65,6 +97,10 @@ function normalizeStart(input) {
     if (participant.role !== undefined) normalized.role = nonempty(participant.role, 'participant.role');
     return normalized;
   });
+  if (roster.configured && (participants.length !== roster.participants.length ||
+      participants.some(({ id, model }, i) => id !== roster.participants[i].id || model !== roster.participants[i].model))) {
+    throw new DiscussionError('Roster mismatch. Stop before dispatch and use the exact participants from council discuss --roster.');
+  }
   return { mode, topic, project, participants };
 }
 
@@ -158,9 +194,9 @@ function refreshIndex() {
   }
 }
 
-function record(input) {
+function record(input, roster) {
   const starting = input.id === undefined;
-  const start = starting ? normalizeStart(input) : null;
+  const start = starting ? normalizeStart(input, roster) : null;
   if (!starting && (typeof input.id !== 'string' || !sessionId.test(input.id))) {
     throw new DiscussionError('Invalid discussion ID.');
   }
@@ -221,11 +257,16 @@ export async function runDiscuss(args) {
     process.stdout.write(help + '\n');
     return 0;
   }
-  if (args.length) {
+  const preview = args.length === 1 && args[0] === '--roster';
+  if (args.length && !preview) {
     process.stderr.write('Pass discussion input via stdin. See council discuss --help.\n');
     return 1;
   }
   try {
+    if (preview) {
+      process.stdout.write(JSON.stringify(await readRoster(), null, 2) + '\n');
+      return 0;
+    }
     let stdin = '';
     for await (const chunk of process.stdin.setEncoding('utf8')) stdin += chunk;
     let input;
@@ -234,7 +275,8 @@ export async function runDiscuss(args) {
     } catch {
       throw new DiscussionError('Expected one JSON object on stdin.');
     }
-    const id = record(object(input, 'Input'));
+    object(input, 'Input');
+    const id = record(input, input.id === undefined ? await readRoster() : null);
     if (input.id === undefined) {
       const url = new URL('../visualizer/index.html', import.meta.url);
       url.searchParams.set('discussion', id);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -11,24 +11,33 @@ const start = { mode: 'explore', topic: 'An open question', participants: [{ id:
 const opening = { kind: 'opening', from: 'A', text: 'First position' };
 const idPattern = /^discussion-[0-9a-f-]{36}$/;
 
-function fixture(t) {
+function fixture(t, { fullSource = false } = {}) {
   const temp = mkdtempSync(join(realpathSync(tmpdir()), 'council-discuss-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const install = join(temp, 'Council copy');
+  const home = join(temp, 'home');
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
   const projectA = join(temp, 'project-a');
   const projectB = join(temp, 'project-b');
-  for (const dir of [join(install, 'bin'), join(install, 'src', 'cli'), projectA, projectB]) {
+  for (const dir of [join(install, 'bin'), home, projectA, projectB]) {
     mkdirSync(dir, { recursive: true });
   }
-  for (const file of ['bin/council', 'package.json', 'src/cli/discuss.js']) {
+  for (const file of ['bin/council', 'package.json']) {
     copyFileSync(new URL(file, root), join(install, file));
   }
-  writeFileSync(join(install, 'src', 'cli', 'index.js'), 'export function runCli() { console.log("main CLI"); }');
+  if (fullSource) {
+    cpSync(new URL('src/', root), join(install, 'src'), { recursive: true });
+  } else {
+    const cli = join(install, 'src', 'cli');
+    mkdirSync(cli, { recursive: true });
+    copyFileSync(new URL('src/cli/discuss.js', root), join(cli, 'discuss.js'));
+    writeFileSync(join(cli, 'index.js'), 'export function runCli() { console.log("main CLI"); }');
+  }
 
   const executable = join(install, 'bin', 'council');
   const storage = join(install, '.council', 'discussions');
   const run = (input, { cwd = projectA, args = ['discuss'], raw = false } = {}) => new Promise((resolve, reject) => {
-    const child = execFile(executable, args, { cwd }, (err, stdout, stderr) => {
+    const child = execFile(executable, args, { cwd, env }, (err, stdout, stderr) => {
       if (err && typeof err.code !== 'number') reject(err);
       else resolve({ code: err?.code ?? 0, stdout, stderr });
     });
@@ -52,7 +61,7 @@ function fixture(t) {
     assert.match(saved.id, idPattern);
     return saved;
   };
-  return { install, projectA, projectB, storage, run, readSession, readIndex, startSession };
+  return { install, home, env, projectA, projectB, storage, run, readSession, readIndex, startSession };
 }
 
 test('discuss help leaves storage alone and the main CLI still receives other commands', async (t) => {
@@ -66,16 +75,101 @@ test('discuss help leaves storage alone and the main CLI still receives other co
   assert.equal(existsSync(join(install, '.council')), false);
 });
 
+test('previews the pinned Ask Council roster and enforces it only on new starts', async (t) => {
+  const { install, home, run, readSession, startSession } = fixture(t, { fullSource: true });
+  const rosterArgs = { args: ['discuss', '--roster'] };
+  const absent = await run(undefined, rosterArgs);
+  assert.equal(absent.code, 0, absent.stderr);
+  assert.deepEqual(JSON.parse(absent.stdout), { configured: false });
+
+  const config = join(home, 'audit config.json');
+  const seats = [
+    { id: 'systems', harness: 'codex', model: 'gpt-6.3-astra (xhigh)' },
+    { id: 'edges', harness: 'antigravity', model: 'gemini-4-carbon (high)' },
+    { id: 'scale', harness: 'antigravity', model: 'gemini-4-neon (xhigh)' },
+    { id: 'skeptic', harness: 'antigravity', model: 'claude-opus-5-5 (medium)' },
+  ].map(seat => ({ ...seat, soul: seat.id + ' reviewer' }));
+  writeFileSync(config, JSON.stringify({
+    judge: { ...seats[0], id: 'judge' }, seats,
+    totalSeatBudgetMs: 600000, votingTimeoutMs: 600000,
+    preserveVotingEffort: true, preserveRebuttalEffort: true,
+  }));
+  const rosterDir = join(home, '.agents', 'skills', 'ask-council');
+  mkdirSync(rosterDir, { recursive: true });
+  const profile = join(rosterDir, 'roster.json');
+  const expected = seats.map(({ model }, i) => ({ id: 'ABCD'[i], model }));
+  const participants = expected.map((entry, i) => ({ ...entry, role: seats[i].id }));
+
+  writeFileSync(profile, '{');
+  for (const result of [await run(undefined, rosterArgs), await run({ ...start, participants })]) {
+    assert.equal(result.code, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /roster/i);
+  }
+  assert.equal(existsSync(join(install, '.council')), false);
+
+  writeFileSync(profile, JSON.stringify({ config, askCouncilAstra63Xhigh: true }));
+  const result = await run(undefined, rosterArgs);
+  assert.equal(result.code, 0, result.stderr);
+  const preview = JSON.parse(result.stdout);
+  const judge = { provider: 'codex', model: 'gpt-6.3-astra', options: { reasoningEffort: 'xhigh' } };
+  assert.equal(preview.configured, true);
+  assert.equal(preview.askCouncilAstra63Xhigh, true);
+  assert.equal(preview.config, config);
+  assert.deepEqual(preview.participants, expected);
+  assert.deepEqual(preview.judge, judge);
+  assert.deepEqual(preview.launches, [
+    { id: 'A', modelSelection: judge },
+    { id: 'B', modelSelection: { provider: 'antigravity', model: 'gemini-4-carbon', options: { thought_level: 'high' } } },
+    { id: 'C', modelSelection: { provider: 'antigravity', model: 'gemini-4-neon', options: { thought_level: 'xhigh' } } },
+    { id: 'D', modelSelection: { provider: 'antigravity', model: 'claude-opus-5-5', options: { thought_level: 'medium' } } },
+  ]);
+
+  const modes = ['explore', 'deliberate'];
+  const invalidRosters = [
+    [{ ...participants[0], model: 'gpt-6.2-sol (xhigh)' }, ...participants.slice(1)],
+    [...participants.slice(0, 3), { ...participants[3], model: 'claude-opus-5-5 (low)' }],
+    participants.slice(0, -1),
+  ];
+  for (const mode of modes) {
+    for (const invalid of invalidRosters) {
+      const rejected = await run({ ...start, mode, participants: invalid });
+      assert.equal(rejected.code, 1, JSON.stringify({ mode, participants: invalid }));
+      assert.equal(rejected.stdout, '');
+      assert.match(rejected.stderr, /roster/i);
+    }
+  }
+  assert.equal(existsSync(join(install, '.council')), false);
+
+  const sessions = [];
+  for (const mode of modes) {
+    const { id } = await startSession({ ...start, mode, participants });
+    const session = readSession(id);
+    assert.equal(session.mode, mode);
+    assert.deepEqual(session.participants, participants);
+    sessions.push(id);
+  }
+
+  writeFileSync(profile, '{');
+  const [id] = sessions;
+  assert.deepEqual(await run({ id, events: [opening] }), { code: 0, stdout: '', stderr: '' });
+  const finish = { id, status: 'complete', conclusion: 'Done' };
+  assert.deepEqual(await run(finish), { code: 0, stdout: '', stderr: '' });
+  const final = readSession(id);
+  assert.equal(final.status, finish.status);
+  assert.equal(final.conclusion, finish.conclusion);
+  assert.deepEqual(final.events.map(({ timestamp, ...event }) => event), [opening]);
+});
+
 test('records normalized plain text from another cwd and keeps audits separate', async (t) => {
-  const { install, projectA, storage, run, readSession, readIndex, startSession } = fixture(t);
+  const { install, home, env, projectA, storage, run, readSession, readIndex, startSession } = fixture(t);
   // Install from a checkout with spaces, then use the recorded path in project A.
   for (const dir of ['scripts', 'skills/ask-council']) mkdirSync(join(install, dir), { recursive: true });
   for (const file of ['scripts/install-skill.js', 'skills/ask-council/SKILL.md']) {
     copyFileSync(new URL(file, root), join(install, file));
   }
-  const home = join(install, 'home');
   execFileSync(process.execPath, [join(install, 'scripts/install-skill.js'), '--user'], {
-    cwd: projectA, env: { ...process.env, HOME: home },
+    cwd: projectA, env,
   });
   const skill = readFileSync(join(home, '.agents/skills/ask-council/SKILL.md'), 'utf8');
   assert.ok(skill.includes('Installed executable `' + join(install, 'bin', 'council') + '`'));
@@ -145,7 +239,7 @@ test('records normalized plain text from another cwd and keeps audits separate',
 });
 
 test('rejects a concurrent finish on the same discussion and ignores a departed writer', async (t) => {
-  const { storage, run, startSession, readSession, projectB } = fixture(t);
+  const { storage, run, startSession, readSession, projectB, env } = fixture(t);
   const { id } = await startSession();
   // Represent a paused CLI process between reading the session and appending.
   const marker = join(storage, id + '.writer-' + process.pid);
@@ -158,7 +252,7 @@ test('rejects a concurrent finish on the same discussion and ignores a departed 
   await startSession(start, { cwd: projectB }); // Another project can continue recording.
   rmSync(marker, { recursive: true });
 
-  const departed = execFileSync(process.execPath, ['-p', 'process.pid'], { encoding: 'utf8' }).trim();
+  const departed = execFileSync(process.execPath, ['-p', 'process.pid'], { env, encoding: 'utf8' }).trim();
   mkdirSync(join(storage, id + '.writer-' + departed));
   assert.equal((await run({ id, events: [opening] })).code, 0);
   assert.equal((await run(finish)).code, 0);

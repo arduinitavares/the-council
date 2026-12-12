@@ -1,10 +1,15 @@
 {
   "maxRounds": 3,
   "minQuorum": 2,
+  "totalSeatBudgetMs": 600000,
+  "votingTimeoutMs": 600000,
+  "preserveVotingEffort": true,
+  "preserveRebuttalEffort": true,
+  "rebuttalTools": "none",
   "judge": {
     "id": "judge-astra",
     "harness": "codex",
-    "model": "gpt-6.2-astra (xhigh)",
+    "model": "gpt-6.3-astra (xhigh)",
     "soul": {
       "name": "Impartial Proof Auditor",
       "temperament": "impartial",
@@ -18,9 +23,9 @@
   },
   "seats": [
     {
-      "id": "sol-voter",
+      "id": "astra-voter",
       "harness": "codex",
-      "model": "gpt-6.2-sol (xhigh)",
+      "model": "gpt-6.3-astra (xhigh)",
       "soul": {
         "name": "Pragmatic Systems Architect",
         "temperament": "pragmatic",
@@ -28,20 +33,6 @@
         "rules": [
           "Prioritize working, verifiable simplicity and operational clarity over theoretical complexity.",
           "Cite concrete engineering benchmarks, specifications, or codebase checks."
-        ]
-      }
-    },
-    {
-      "id": "neon-voter",
-      "harness": "antigravity",
-      "model": "gemini-4-neon (xhigh)",
-      "soul": {
-        "name": "Empirical Systems & Scale Specialist",
-        "temperament": "empirical",
-        "lens": "End-to-end throughput, ecosystem maturity, distributed scale, and developer/user ergonomics.",
-        "rules": [
-          "Evaluate full-stack integration, ecosystem compatibility, and performance under load.",
-          "Substantiate claims with empirical benchmarks or official ecosystem documentation."
         ]
       }
     },
@@ -60,9 +51,23 @@
       }
     },
     {
-      "id": "grok-voter",
-      "harness": "cursor",
-      "model": "grok-4.7-high",
+      "id": "neon-voter",
+      "harness": "antigravity",
+      "model": "gemini-4-neon (xhigh)",
+      "soul": {
+        "name": "Empirical Systems & Scale Specialist",
+        "temperament": "empirical",
+        "lens": "End-to-end throughput, ecosystem maturity, distributed scale, and developer/user ergonomics.",
+        "rules": [
+          "Evaluate full-stack integration, ecosystem compatibility, and performance under load.",
+          "Substantiate claims with empirical benchmarks or official ecosystem documentation."
+        ]
+      }
+    },
+    {
+      "id": "opus-voter",
+      "harness": "antigravity",
+      "model": "claude-opus-5-5 (medium)",
       "soul": {
         "name": "First-Principles Skeptic & Empirical Challenger",
         "temperament": "skeptical",

@@ -19,6 +19,18 @@ If both copies are visible in this project, you may see two menu entries. Sync r
 
 In a discussion, the coordinator circulates arguments under stable labels. A participant might support automatic saving, learn that users frequently experiment on shared originals, and narrow their proposal to private drafts. The moderator reports that change only if the participant actually made it. Agreement, a conditional recommendation and a clear unresolved disagreement are all valid outcomes.
 
+## Choose participants
+
+Use one T3 config across projects. Choose [the four-seat preset](configs/t3-best-of-families.json), [the routine preset](configs/t3-routine.json) or a custom JSON file with explicit `seats` and `judge`. Create `~/.agents/skills/ask-council/roster.json` with the absolute path to that file. Replace the example path with your own.
+
+```json
+{ "config": "/absolute/path/to/the-council/configs/t3-best-of-families.json" }
+```
+
+Syncing the skill leaves this file alone. Without it, the skill uses your explicit selection or asks you to choose participants.
+
+Run `bin/council discuss --roster` to preview the participant labels, model selections and Audit judge without starting a session. Explore and Deliberate use every seat. Audit adds the separate judge. New discussions reject a different lineup or effort. Existing sessions keep their original participants. The moderator must still check T3 availability and permissions before launch.
+
 ## Watch a session
 
 Open [the local viewer](src/visualizer/index.html) in your browser. On macOS, run `open src/visualizer/index.html` from this checkout. **Latest run** follows the newest session across modes. Select a discussion by project and topic or use the session URL from the moderator to follow just that discussion. **Follow** pauses or resumes updates.

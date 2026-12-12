@@ -193,11 +193,17 @@ describe('Unit: Built-in Council Presets & Preset-Aware resolveConfig', () => {
       assert.throws(() => registry.get('cursor').validateModel('composer-2.5 (high)'), /not permitted under Cursor route/);
     });
 
-    it('uses a valid explicit T3 audit example without depending on the legacy preset catalog', async () => {
+    it('resolves the personal roster before dispatch and carries the same config into Audit', async () => {
       const { T3HarnessAdapter } = await import('../../src/harness/t3.js');
       const skill = fs.readFileSync(new URL('../../skills/ask-council/SKILL.md', import.meta.url), 'utf8');
       const audit = skill.split('### Formal audit')[1];
-      const example = JSON.parse(audit.split('```json')[1].split('```')[0]);
+      const setup = skill.split('## Explore and Deliberate')[0];
+      assert.match(setup, /discuss --roster/);
+      assert.match(setup, /modelSelection/);
+      assert.doesNotMatch(skill, /Aim for three|Sol 6\.2|gpt-6\.2-sol|"seats"\s*:/i);
+      assert.ok(audit.includes('plan --config "$CONFIG"'));
+      assert.ok(audit.includes('run --live --backend t3 --config "$CONFIG"'));
+      const example = JSON.parse(fs.readFileSync(new URL('../../configs/t3-routine.json', import.meta.url), 'utf8'));
       assert.ok(example.judge && example.seats.length >= 2);
       assert.doesNotMatch(skill, /grok|gpt-6-astra|gemini-4-argon|--live -p /i);
       const config = resolveConfig(example);

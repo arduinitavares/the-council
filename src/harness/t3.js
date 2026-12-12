@@ -58,6 +58,7 @@ const TERMINAL_FAILED_STATUSES = new Set([
  */
 export const STATIC_T3_CAPABILITIES = Object.freeze({
   codex: Object.freeze({
+    'gpt-6.3-astra': Object.freeze({ optionKey: 'reasoningEffort', efforts: Object.freeze(['xhigh']) }),
     'gpt-6.2-sol': Object.freeze({ optionKey: 'reasoningEffort', efforts: Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']) }),
     'gpt-6.2-astra': Object.freeze({ optionKey: 'reasoningEffort', efforts: Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']) }),
     'gpt-6.1-terra': Object.freeze({ optionKey: 'reasoningEffort', efforts: Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']) }),

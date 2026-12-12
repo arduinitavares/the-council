@@ -716,7 +716,8 @@ export async function runCli(rawArgs = process.argv.slice(2), io = {}) {
         }
         overrides.evidence = cliEvidence;
       }
-      if (values.config) {
+      if (values.config !== undefined) {
+        if (!values.config.trim()) throw new Error('--config requires a non-empty path.');
         resolved = loadConfigFile(values.config, overrides);
       } else {
         resolved = resolveConfig(overrides);

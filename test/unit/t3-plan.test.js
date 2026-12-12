@@ -84,6 +84,15 @@ test('policy checks translated voting and rebuttal choices and possible fallback
   assert.equal(plan.participants[1].phases.voting.retry.effort, 'low');
 });
 
+test('an empty config argument never selects the default roster or contacts T3', async () => {
+  for (const command of [['plan'], ['run', '--live', '--backend', 't3']]) {
+    const result = await cli([...command, '--config', '', '--topic', 'Check the selected roster']);
+    assert.equal(result.code, 1);
+    assert.match(result.err, /--config requires a non-empty path/);
+    assert.deepEqual(result.calls, []);
+  }
+});
+
 test('refuses missing or malformed policy and unsupported execution modes', async t => {
   const file = jsonFile(t, { allow: [{ role: 'seat', harness: 'codex', model: 'gpt-6.2-sol', efforts: ['typo'] }] });
   for (const args of [

@@ -16,9 +16,20 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 ## Automatic triage
 
-The [Issue triage workflow](../../.github/workflows/issue-triage.yml) runs once when
-the repository owner opens an issue. It uses OpenAI API credits to assess the
-title and body against the repository. It adds a category (`bug` or `enhancement`)
+With `AI_TRIAGE_ENABLED=true`, the [caller](../../.github/workflows/issue-triage.yml)
+starts one assessment when the owner opens an undecided issue. Sol 6.2 receives
+the issue, project rules, selected excerpts and an index of available passages.
+It can request more excerpts to resolve a specific question. Each request uses
+OpenAI API credits and must add new evidence. All requests share five minutes.
+Sol has no tools. A separate job rechecks the issue before adding labels.
+
+Check the Actions summary for missing evidence or questions. Missing guidance
+or an API failure leaves labels unchanged. Follow up manually. Set
+`AI_TRIAGE_ENABLED=false` to pause new assessments. The former workflow ignores this
+switch. To roll back, disable the workflow in Actions first, then revert the
+migration as a whole and verify the restored files before enabling it again.
+
+Triage adds a category (`bug` or `enhancement`)
 and one state from the table, excluding `wontfix`. The Actions run summary holds
 the rationale, acceptance checks and questions. No issue comments are posted.
 
@@ -28,4 +39,4 @@ body skips labeling. Edits and reopens do not trigger another assessment. Use
 interactive `/triage` for follow-up or change the labels directly.
 
 `ready-for-agent` means you can start implementation in Codex. The label starts
-no coding job. Disable **Issue triage** in Actions to pause future assessments.
+no coding job.

@@ -84,7 +84,7 @@ test('previews the pinned Ask Council roster and enforces it only on new starts'
 
   const config = join(home, 'audit config.json');
   const seats = [
-    { id: 'systems', harness: 'codex', model: 'gpt-6.3-astra (xhigh)' },
+    { id: 'systems', harness: 'codex', model: 'gpt-6.3-astra (max)' },
     { id: 'edges', harness: 'antigravity', model: 'gemini-4-carbon (high)' },
     { id: 'scale', harness: 'antigravity', model: 'gemini-4-neon (xhigh)' },
     { id: 'skeptic', harness: 'antigravity', model: 'claude-opus-5-5 (medium)' },
@@ -108,13 +108,13 @@ test('previews the pinned Ask Council roster and enforces it only on new starts'
   }
   assert.equal(existsSync(join(install, '.council')), false);
 
-  writeFileSync(profile, JSON.stringify({ config, askCouncilAstra63Xhigh: true }));
+  writeFileSync(profile, JSON.stringify({ config }));
   const result = await run(undefined, rosterArgs);
   assert.equal(result.code, 0, result.stderr);
   const preview = JSON.parse(result.stdout);
-  const judge = { provider: 'codex', model: 'gpt-6.3-astra', options: { reasoningEffort: 'xhigh' } };
+  const judge = { provider: 'codex', model: 'gpt-6.3-astra', options: { reasoningEffort: 'max' } };
   assert.equal(preview.configured, true);
-  assert.equal(preview.askCouncilAstra63Xhigh, true);
+  assert.equal(preview.askCouncilAstra63Xhigh, false);
   assert.equal(preview.config, config);
   assert.deepEqual(preview.participants, expected);
   assert.deepEqual(preview.judge, judge);
@@ -127,6 +127,7 @@ test('previews the pinned Ask Council roster and enforces it only on new starts'
 
   const modes = ['explore', 'deliberate'];
   const invalidRosters = [
+    [{ ...participants[0], model: 'gpt-6.3-astra (xhigh)' }, ...participants.slice(1)],
     [{ ...participants[0], model: 'gpt-6.2-sol (xhigh)' }, ...participants.slice(1)],
     [...participants.slice(0, 3), { ...participants[3], model: 'claude-opus-5-5 (low)' }],
     participants.slice(0, -1),

@@ -9,7 +9,7 @@
   "judge": {
     "id": "judge-astra",
     "harness": "codex",
-    "model": "gpt-6.3-astra (xhigh)",
+    "model": "gpt-6.3-astra (max)",
     "soul": {
       "name": "Impartial Proof Auditor",
       "temperament": "impartial",
@@ -25,7 +25,7 @@
     {
       "id": "astra-voter",
       "harness": "codex",
-      "model": "gpt-6.3-astra (xhigh)",
+      "model": "gpt-6.3-astra (max)",
       "soul": {
         "name": "Pragmatic Systems Architect",
         "temperament": "pragmatic",

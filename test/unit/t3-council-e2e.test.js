@@ -505,8 +505,8 @@ describe('Task 4: T3 MCP coexistence wiring, CLI preflight, recovery catalog & C
 
     const participants = [resolved.judge, ...resolved.seats];
     assert.deepEqual(participants.map(({ id, harness, model }) => [id, harness, model]), [
-      ['judge-astra', 'codex', 'gpt-6.3-astra (xhigh)'],
-      ['astra-voter', 'codex', 'gpt-6.3-astra (xhigh)'],
+      ['judge-astra', 'codex', 'gpt-6.3-astra (max)'],
+      ['astra-voter', 'codex', 'gpt-6.3-astra (max)'],
       ['carbon-voter', 'antigravity', 'gemini-4-carbon (high)'],
       ['neon-voter', 'antigravity', 'gemini-4-neon (xhigh)'],
       ['opus-voter', 'antigravity', 'claude-opus-5-5 (medium)']
@@ -515,7 +515,7 @@ describe('Task 4: T3 MCP coexistence wiring, CLI preflight, recovery catalog & C
       const adapter = new T3HarnessAdapter({ provider: item.harness });
       const initial = adapter.translateModelSelection(item.model);
       assert.equal(item.timeoutMs, undefined);
-      const timeouts = { xhigh: 300000, high: 240000, medium: 120000 };
+      const timeouts = { max: 300000, xhigh: 300000, high: 240000, medium: 120000 };
       const effort = initial.options.reasoningEffort ?? initial.options.thought_level;
       assert.equal(adapter.resolveTimeoutMs(item.model), timeouts[effort]);
       if (item === resolved.judge) continue;

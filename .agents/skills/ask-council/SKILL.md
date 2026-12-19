@@ -15,6 +15,8 @@ Start with the user's question in their words. Choose the goal from intent, even
 
 Explore and Deliberate use the conversation below and publish public summaries through `council discuss`. Audit uses this project's `council run` CLI and its own viewer feed.
 
+Explore, Deliberate and Audit use the advisory Council exception in `~/.agents/policies/model-policy.md`. Participants, voters and the Audit judge provide advice only. Keep any official review separate. Before accepting substantive work, obtain Astra 6.3 Ultra sign-off on the exact version in a fresh, independent T3 thread outside the panel.
+
 Use one absolute executable path for every command, even when working in another project. In each shell, set `COUNCIL` to the installed path below before using it, or quote the absolute executable directly. For the project skill, resolve `bin/council` from the Council checkout containing this skill. Never substitute an executable from the project being reviewed. If the path is missing, report it and ask the user to sync the skill again.
 
 <!-- installed-council -->
@@ -23,7 +25,7 @@ Use one absolute executable path for every command, even when working in another
 
 1. **Resolve the roster first.** For every new Explore, Deliberate or Audit, run `"$COUNCIL" discuss --roster` from the installed Council before choosing models, even if recording is off. Read the result fresh. Never reuse a lineup from a previous chat, sample, or the repository being discussed.
 2. **Use the full configured roster.** For Explore and Deliberate, use every entry in `launches` with its label and exact T3 `modelSelection` including effort. For Audit, use the returned `config` path. Only Audit includes the separate `judge`, who may use the same model as a voter. If the preview returns `configured: false`, use the user's explicit selection or ask before choosing participants. Assign stable labels to the approved lineup.
-3. **Check authorization and availability.** Follow the shared model policy. The optional personal flag `askCouncilAstra63Xhigh` records an operator-approved exception for Astra 6.3 xhigh as an Ask Council participant or Audit judge only. Respect all other limits and higher-priority instructions. Check capabilities, allowance, permissions, model IDs and efforts before launching. If the preview fails or a selection is unavailable or conflicts with policy, stop and report the problem. Never silently substitute, omit, downshift or relabel a model.
+3. **Check authorization and availability.** Compare each exact selection, including the Audit judge, with the shared model policy. A roster preview does not grant permission. Check capabilities, allowance, permissions, model IDs and efforts before launching. If the preview fails or a selection is unavailable or conflicts with policy, stop and report the problem. Never silently substitute, omit, downshift or relabel a model.
 
 Use only the access authorized for this task. Discussion and review are read-only.
 
